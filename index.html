@@ -180,6 +180,9 @@ table{border-collapse:collapse;width:100%;}
 .auth-switch a{color:var(--terracota);font-weight:600;cursor:pointer;text-decoration:none;}
 .empty-cta{border:1px dashed var(--crema-borde);border-radius:14px;padding:20px 22px;margin-bottom:22px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;}
 .empty-cta p{color:var(--carbon-suave);font-size:.88rem;}
+.btn:disabled{opacity:.65;cursor:not-allowed;}
+.spinner{width:14px;height:14px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;display:inline-block;animation:spin .6s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
 
 /* ============================================================
    4. DASHBOARD
@@ -737,10 +740,14 @@ async function guardarEstado(){
 let authModo = "login";
 function renderAuthForm(){
   $("#auth-form").innerHTML = `
-    <div class="field" style="margin-bottom:12px;"><label>Email</label><input type="email" id="auth-email" placeholder="tu@email.com"></div>
-    <div class="field"><label>Contraseña</label><input type="password" id="auth-password" placeholder="••••••••"></div>
-    <div class="auth-error" id="auth-error"></div>
-    <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:10px;" onclick="submitAuth()">${authModo==='login' ? 'Ingresar' : 'Crear cuenta'}</button>
+    <form onsubmit="event.preventDefault(); submitAuth();">
+      <div class="field" style="margin-bottom:12px;"><label>Email</label><input type="email" id="auth-email" placeholder="tu@email.com"></div>
+      <div class="field"><label>Contraseña</label><input type="password" id="auth-password" placeholder="••••••••"></div>
+      <div class="auth-error" id="auth-error"></div>
+      <button class="btn btn-primary" type="submit" id="auth-submit-btn" style="width:100%;justify-content:center;margin-top:10px;">
+        <span id="auth-submit-label">${authModo==='login' ? 'Ingresar' : 'Crear cuenta'}</span>
+      </button>
+    </form>
     <div class="auth-switch">
       ${authModo==='login'
         ? `¿No tenés cuenta? <a onclick="cambiarModoAuth('signup')">Creá una</a>`
@@ -753,18 +760,27 @@ async function submitAuth(){
   const email = $("#auth-email").value.trim();
   const password = $("#auth-password").value;
   const errEl = $("#auth-error");
+  const btn = $("#auth-submit-btn");
   errEl.style.color = "var(--rojo-alerta)";
   errEl.textContent = "";
   if(!email || !password){ errEl.textContent = "Completá email y contraseña."; return; }
 
-  const { error } = authModo === "login"
-    ? await sb.auth.signInWithPassword({ email, password })
-    : await sb.auth.signUp({ email, password });
+  const textoOriginal = authModo === "login" ? "Ingresar" : "Crear cuenta";
+  btn.disabled = true;
+  $("#auth-submit-label").innerHTML = '<span class="spinner"></span>';
+  try{
+    const { error } = authModo === "login"
+      ? await sb.auth.signInWithPassword({ email, password })
+      : await sb.auth.signUp({ email, password });
 
-  if(error){ errEl.textContent = error.message; return; }
-  if(authModo === "signup"){
-    errEl.style.color = "var(--verde-ok)";
-    errEl.textContent = "Cuenta creada. Si tu proyecto pide confirmación por email, revisá tu casilla.";
+    if(error){ errEl.textContent = error.message; return; }
+    if(authModo === "signup"){
+      errEl.style.color = "var(--verde-ok)";
+      errEl.textContent = "Cuenta creada. Si tu proyecto pide confirmación por email, revisá tu casilla.";
+    }
+  } finally {
+    btn.disabled = false;
+    $("#auth-submit-label").textContent = textoOriginal;
   }
 }
 

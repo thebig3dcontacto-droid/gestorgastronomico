@@ -1,0 +1,1520 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tanda — Gestión para cocina casera</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,600;0,700;1,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   1. FUNDAMENTOS — variables, reset, tipografía base
+   ============================================================ */
+:root{
+  --terracota:#C1502E;
+  --terracota-oscuro:#9C3D22;
+  --oliva:#748C4E;
+  --oliva-oscuro:#5A6E3C;
+  --mostaza:#E8A93C;
+  --crema:#FBF6EE;
+  --crema-card:#FFFFFF;
+  --crema-borde:#EDE3D3;
+  --carbon:#2B2420;
+  --carbon-suave:#6B6055;
+  --rojo-alerta:#B0341E;
+  --rojo-alerta-bg:#FCEDE7;
+  --verde-ok:#3F7D3A;
+  --verde-ok-bg:#EAF3E6;
+  --sidebar-w:230px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{
+  font-family:'Inter',system-ui,sans-serif;
+  background:var(--crema);
+  color:var(--carbon);
+  -webkit-font-smoothing:antialiased;
+  min-height:100vh;
+}
+h1,h2,h3{font-family:'Fraunces',Georgia,serif;font-weight:600;}
+button{font-family:inherit;cursor:pointer;}
+input,select,textarea{font-family:inherit;}
+table{border-collapse:collapse;width:100%;}
+
+/* ============================================================
+   2. LAYOUT — sidebar + contenido principal
+   ============================================================ */
+.app{display:flex;min-height:100vh;}
+
+.sidebar{
+  width:var(--sidebar-w);
+  flex-shrink:0;
+  background:var(--carbon);
+  color:#F1EAE0;
+  padding:26px 18px;
+  position:fixed;
+  top:0;left:0;bottom:0;
+  display:flex;flex-direction:column;
+}
+.sidebar .brand{display:flex;align-items:center;gap:10px;margin-bottom:34px;padding:0 6px;}
+.sidebar .brand .logo{font-size:26px;}
+.sidebar .brand h1{font-size:1.35rem;color:#fff;letter-spacing:.02em;}
+.sidebar .brand small{display:block;font-size:.68rem;color:#B7ABA0;font-weight:400;font-family:'Inter',sans-serif;letter-spacing:.03em;}
+
+.nav-item{
+  display:flex;align-items:center;gap:11px;
+  padding:11px 14px;border-radius:10px;
+  color:#D8CFC4;font-size:.92rem;font-weight:500;
+  cursor:pointer;transition:background .15s,color .15s;
+  margin-bottom:3px;
+}
+.nav-item .ic{font-size:16px;width:20px;text-align:center;}
+.nav-item:hover{background:rgba(255,255,255,.06);color:#fff;}
+.nav-item.active{background:var(--terracota);color:#fff;}
+
+.sidebar-footer{margin-top:auto;padding:12px 6px 0;font-size:.7rem;color:#8A8074;line-height:1.5;border-top:1px solid rgba(255,255,255,.08);padding-top:14px;}
+
+.main{
+  margin-left:var(--sidebar-w);
+  flex:1;
+  padding:32px 40px 60px;
+  max-width:1180px;
+}
+
+.page{display:none;animation:fadeIn .25s ease;}
+.page.active{display:block;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+
+.page-header{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:26px;flex-wrap:wrap;gap:14px;}
+.page-header h2{font-size:1.7rem;color:var(--carbon);}
+.page-header p{color:var(--carbon-suave);font-size:.9rem;margin-top:4px;}
+
+/* ============================================================
+   3. COMPONENTES COMUNES — cards, botones, badges, tablas
+   ============================================================ */
+.card{
+  background:var(--crema-card);
+  border:1px solid var(--crema-borde);
+  border-radius:14px;
+  padding:22px 24px;
+  box-shadow:0 2px 10px rgba(43,36,32,.04);
+}
+
+.btn{
+  display:inline-flex;align-items:center;gap:7px;
+  padding:10px 18px;border-radius:9px;border:none;
+  font-size:.87rem;font-weight:600;transition:transform .12s,background .15s;
+}
+.btn:active{transform:scale(.97);}
+.btn-primary{background:var(--terracota);color:#fff;}
+.btn-primary:hover{background:var(--terracota-oscuro);}
+.btn-secondary{background:var(--crema-borde);color:var(--carbon);}
+.btn-secondary:hover{background:#E2D5C1;}
+.btn-oliva{background:var(--oliva);color:#fff;}
+.btn-oliva:hover{background:var(--oliva-oscuro);}
+.btn-ghost{background:transparent;color:var(--carbon-suave);border:1px solid var(--crema-borde);}
+.btn-ghost:hover{border-color:var(--terracota);color:var(--terracota);}
+.btn-sm{padding:6px 12px;font-size:.78rem;}
+.btn-danger-ghost{background:transparent;color:var(--rojo-alerta);border:1px solid #F0CFC4;padding:6px 10px;font-size:.78rem;border-radius:7px;}
+.btn-danger-ghost:hover{background:var(--rojo-alerta-bg);}
+
+.badge{display:inline-block;padding:3px 10px;border-radius:100px;font-size:.72rem;font-weight:600;letter-spacing:.02em;}
+.badge-abierta{background:#FCEFD8;color:#9A6A16;}
+.badge-cerrada{background:#E9E1F5;color:#5B4694;}
+.badge-produccion{background:#DCEBFB;color:#295F91;}
+.badge-entregada{background:var(--verde-ok-bg);color:var(--verde-ok);}
+.badge-si{background:var(--verde-ok-bg);color:var(--verde-ok);}
+.badge-no{background:var(--rojo-alerta-bg);color:var(--rojo-alerta);}
+
+.data-table{font-size:.87rem;}
+.data-table th{
+  text-align:left;font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;
+  color:var(--carbon-suave);font-weight:600;padding:9px 12px;border-bottom:2px solid var(--crema-borde);
+}
+.data-table td{padding:11px 12px;border-bottom:1px solid #F4EEE3;vertical-align:middle;}
+.data-table tr:last-child td{border-bottom:none;}
+.data-table tr:hover td{background:#FBF8F2;}
+.num{font-variant-numeric:tabular-nums;text-align:right;}
+
+.field{display:flex;flex-direction:column;gap:5px;}
+.field label{font-size:.75rem;font-weight:600;color:var(--carbon-suave);text-transform:uppercase;letter-spacing:.02em;}
+.field input,.field select{
+  padding:9px 11px;border:1px solid var(--crema-borde);border-radius:8px;
+  background:var(--crema);font-size:.88rem;color:var(--carbon);outline:none;
+  transition:border-color .15s,box-shadow .15s;
+}
+.field input:focus,.field select:focus{border-color:var(--terracota);box-shadow:0 0 0 3px rgba(193,80,46,.12);background:#fff;}
+.form-row{display:grid;gap:14px;margin-bottom:14px;}
+
+/* modal simple */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(43,36,32,.45);
+  display:none;align-items:center;justify-content:center;z-index:50;padding:20px;
+}
+.modal-overlay.open{display:flex;}
+.modal{
+  background:#fff;border-radius:16px;padding:28px 30px;width:100%;max-width:460px;
+  max-height:88vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.25);
+}
+.modal h3{font-size:1.25rem;margin-bottom:4px;}
+.modal .modal-sub{color:var(--carbon-suave);font-size:.85rem;margin-bottom:18px;}
+.modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px;}
+
+.empty-hint{color:var(--carbon-suave);font-size:.85rem;padding:18px 4px;font-style:italic;}
+
+/* toast de confirmación */
+.toast{
+  position:fixed;bottom:26px;right:26px;background:var(--carbon);color:#fff;
+  padding:13px 20px;border-radius:10px;font-size:.87rem;box-shadow:0 8px 24px rgba(0,0,0,.2);
+  opacity:0;transform:translateY(10px);transition:all .25s;pointer-events:none;z-index:80;
+}
+.toast.show{opacity:1;transform:translateY(0);}
+
+/* ============================================================
+   4. DASHBOARD
+   ============================================================ */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:22px;}
+.kpi-card{padding:20px 22px;}
+.kpi-card .kpi-label{font-size:.76rem;color:var(--carbon-suave);text-transform:uppercase;letter-spacing:.03em;font-weight:600;margin-bottom:8px;}
+.kpi-card .kpi-value{font-family:'Fraunces',serif;font-size:1.85rem;color:var(--carbon);}
+.kpi-card .kpi-value.accent{color:var(--terracota);}
+.kpi-card .kpi-value.accent-oliva{color:var(--oliva-oscuro);}
+.kpi-card .kpi-sub{font-size:.78rem;color:var(--carbon-suave);margin-top:4px;}
+
+.dash-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:18px;}
+@media(max-width:900px){.dash-grid{grid-template-columns:1fr;}}
+.rank-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #F4EEE3;}
+.rank-row:last-child{border-bottom:none;}
+.rank-num{width:22px;height:22px;border-radius:50%;background:var(--crema);border:1px solid var(--crema-borde);display:flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:700;color:var(--terracota);flex-shrink:0;}
+.rank-bar-wrap{flex:1;}
+.rank-bar-name{display:flex;justify-content:space-between;font-size:.85rem;margin-bottom:5px;}
+.rank-bar-name .g{color:var(--oliva-oscuro);font-weight:600;}
+.rank-bar-track{background:#F1E9DB;border-radius:6px;height:7px;overflow:hidden;}
+.rank-bar-fill{background:linear-gradient(90deg,var(--terracota),var(--mostaza));height:100%;border-radius:6px;}
+
+/* ============================================================
+   5. PEDIDOS / TANDAS
+   ============================================================ */
+.tanda-card{margin-bottom:18px;}
+.tanda-card-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;}
+.tanda-card-head h3{font-size:1.15rem;}
+.tanda-card-head .tanda-meta{font-size:.8rem;color:var(--carbon-suave);margin-top:2px;}
+.tanda-actions{display:flex;gap:8px;flex-wrap:wrap;}
+.compras-box{
+  background:#FBF3E6;border:1px dashed var(--mostaza);border-radius:10px;
+  padding:14px 16px;margin-top:14px;font-size:.86rem;
+}
+.compras-box h4{font-size:.82rem;text-transform:uppercase;letter-spacing:.03em;color:#9A6A16;margin-bottom:9px;}
+.compras-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;}
+.compras-item{display:flex;justify-content:space-between;background:#fff;padding:7px 10px;border-radius:7px;border:1px solid #F0E2C4;}
+.compras-item b{color:var(--terracota-oscuro);}
+
+/* ============================================================
+   6. RECETAS & COSTEO
+   ============================================================ */
+.producto-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;}
+.producto-card{padding:18px 20px;}
+.producto-card h3{font-size:1.05rem;margin-bottom:2px;}
+.producto-card .cat-tag{font-size:.7rem;color:var(--oliva-oscuro);text-transform:uppercase;letter-spacing:.03em;font-weight:600;}
+.precio-row{display:flex;justify-content:space-between;padding:7px 0;font-size:.85rem;border-bottom:1px solid #F4EEE3;}
+.precio-row:last-of-type{border-bottom:none;}
+.precio-row .lbl{color:var(--carbon-suave);}
+.precio-row .val{font-weight:600;font-variant-numeric:tabular-nums;}
+.margen-pill{display:inline-block;margin-top:10px;padding:5px 12px;border-radius:100px;font-size:.78rem;font-weight:700;}
+.margen-alto{background:var(--verde-ok-bg);color:var(--verde-ok);}
+.margen-bajo{background:var(--rojo-alerta-bg);color:var(--rojo-alerta);}
+.recipe-toggle{font-size:.78rem;color:var(--terracota);font-weight:600;cursor:pointer;margin-top:10px;display:inline-block;}
+.recipe-detail{display:none;margin-top:10px;padding-top:10px;border-top:1px dashed var(--crema-borde);font-size:.8rem;color:var(--carbon-suave);}
+.recipe-detail.open{display:block;}
+.recipe-detail .ing-line{display:flex;justify-content:space-between;padding:2px 0;}
+
+/* ============================================================
+   7. INGREDIENTES
+   ============================================================ */
+.inflacion-chip{font-size:.72rem;font-weight:700;padding:2px 8px;border-radius:100px;}
+.inflacion-sube{background:var(--rojo-alerta-bg);color:var(--rojo-alerta);}
+.hist-sparkline{font-size:.72rem;color:var(--carbon-suave);}
+
+/* ============================================================
+   8. STOCK
+   ============================================================ */
+.stock-badge{font-weight:700;}
+.stock-bajo{color:var(--rojo-alerta);}
+.stock-ok{color:var(--verde-ok);}
+
+/* ============================================================
+   9. CAJA
+   ============================================================ */
+.caja-saldo{font-family:'Fraunces',serif;font-size:2.1rem;}
+.mov-ingreso{color:var(--verde-ok);font-weight:600;}
+.mov-egreso{color:var(--rojo-alerta);font-weight:600;}
+
+/* ============================================================
+   10. RESPONSIVE
+   ============================================================ */
+@media(max-width:760px){
+  .sidebar{position:static;width:100%;flex-direction:row;overflow-x:auto;padding:14px;}
+  .sidebar .brand{display:none;}
+  .sidebar-footer{display:none;}
+  .nav-item{flex-shrink:0;}
+  .main{margin-left:0;padding:22px 16px 50px;}
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ============================================================
+       BARRA LATERAL — navegación entre secciones
+       ============================================================ -->
+  <nav class="sidebar">
+    <div class="brand">
+      <span class="logo">🍽️</span>
+      <div>
+        <h1>Tanda</h1>
+        <small>Gestión para cualquier cocina casera</small>
+      </div>
+    </div>
+
+    <div class="nav-item active" data-page="dashboard"><span class="ic">📊</span> Inicio</div>
+    <div class="nav-item" data-page="pedidos"><span class="ic">📦</span> Pedidos y Tandas</div>
+    <div class="nav-item" data-page="recetas"><span class="ic">🧾</span> Recetas y Costeo</div>
+    <div class="nav-item" data-page="ingredientes"><span class="ic">🥬</span> Ingredientes</div>
+    <div class="nav-item" data-page="tickets"><span class="ic">🛒</span> Tickets de compra</div>
+    <div class="nav-item" data-page="stock"><span class="ic">📥</span> Stock</div>
+    <div class="nav-item" data-page="ventas"><span class="ic">💵</span> Ventas / Ingresos</div>
+    <div class="nav-item" data-page="egresos"><span class="ic">💸</span> Egresos / Gastos</div>
+    <div class="nav-item" data-page="caja"><span class="ic">💰</span> Caja</div>
+    <div class="nav-item" data-page="pl"><span class="ic">📈</span> P&amp;L</div>
+
+    <div class="sidebar-footer">
+      Prototipo v0.2 · adaptable a cualquier<br>emprendimiento de comida casera
+    </div>
+  </nav>
+
+  <main class="main">
+
+    <!-- ============================================================
+         PÁGINA: DASHBOARD
+         ============================================================ -->
+    <section class="page active" id="page-dashboard">
+      <div class="page-header">
+        <div>
+          <h2>Buen día 👋</h2>
+          <p>Así viene el mes — actualizado con cada pedido y cada tanda que cerrás.</p>
+        </div>
+      </div>
+
+      <div class="kpi-grid" id="dash-kpis"></div>
+
+      <div class="dash-grid">
+        <div class="card">
+          <h3 style="font-size:1.05rem;margin-bottom:14px;">Top productos por ganancia</h3>
+          <div id="dash-ranking"></div>
+        </div>
+        <div class="card">
+          <h3 style="font-size:1.05rem;margin-bottom:14px;">Tandas recientes</h3>
+          <div id="dash-tandas-resumen"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         PÁGINA: PEDIDOS Y TANDAS
+         ============================================================ -->
+    <section class="page" id="page-pedidos">
+      <div class="page-header">
+        <div>
+          <h2>Pedidos y Tandas</h2>
+          <p>Abrí una tanda, sumá pedidos, cerrala y mirá qué necesitás comprar — sin sumar nada a mano.</p>
+        </div>
+        <button class="btn btn-primary" onclick="abrirModalNuevaTanda()">+ Abrir nueva tanda</button>
+      </div>
+      <div id="tandas-list"></div>
+    </section>
+
+    <!-- ============================================================
+         PÁGINA: RECETAS Y COSTEO
+         ============================================================ -->
+    <section class="page" id="page-recetas">
+      <div class="page-header">
+        <div>
+          <h2>Recetas y Costeo</h2>
+          <p>El costo de cada producto se recalcula solo cuando cambiás el precio de un ingrediente en la sección Ingredientes.</p>
+        </div>
+        <button class="btn btn-secondary" onclick="abrirModalNuevoProducto()">+ Nuevo producto</button>
+      </div>
+      <div class="producto-grid" id="productos-grid"></div>
+    </section>
+
+    <!-- ============================================================
+         PÁGINA: INGREDIENTES
+         ============================================================ -->
+    <section class="page" id="page-ingredientes">
+      <div class="page-header">
+        <div>
+          <h2>Ingredientes</h2>
+          <p>Cuando sube un precio, actualizalo acá una sola vez — impacta en todas las recetas que lo usan.</p>
+        </div>
+        <button class="btn btn-secondary" onclick="abrirModalNuevoIngrediente()">+ Nuevo ingrediente</button>
+      </div>
+      <div class="card">
+        <table class="data-table">
+          <thead>
+            <tr><th>Ingrediente</th><th>Unidad</th><th class="num">Costo actual</th><th class="num">Precio hace 2 meses</th><th class="num">Variación</th><th></th></tr>
+          </thead>
+          <tbody id="ingredientes-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         PÁGINA: TICKETS DE COMPRA
+         ============================================================ -->
+    <section class="page" id="page-tickets">
+      <div class="page-header">
+        <div>
+          <h2>Tickets de compra</h2>
+          <p>Cargá lo que compraste (supermercado, verdulería, carnicería, cualquier proveedor). Cada línea actualiza el costo del ingrediente y queda guardada como historial.</p>
+        </div>
+        <button class="btn btn-primary" onclick="abrirModalNuevoTicket()">+ Cargar ticket</button>
+      </div>
+      <div id="tickets-list"></div>
+    </section>
+
+    <!-- ============================================================
+         PÁGINA: STOCK
+         ============================================================ -->
+    <section class="page" id="page-stock">
+      <div class="page-header">
+        <div>
+          <h2>Stock</h2>
+          <p>Cuánto tenés hecho, cuánto está reservado en pedidos y cuánto queda realmente disponible para vender.</p>
+        </div>
+      </div>
+      <div class="card">
+        <table class="data-table">
+          <thead>
+            <tr><th>Producto</th><th class="num">Hecho</th><th class="num">Reservado (pedidos)</th><th class="num">Disponible</th><th>Ajustar</th></tr>
+          </thead>
+          <tbody id="stock-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         PÁGINA: VENTAS / INGRESOS
+         ============================================================ -->
+    <section class="page" id="page-ventas">
+      <div class="page-header">
+        <div>
+          <h2>Ventas / Ingresos</h2>
+          <p>Todo lo que entra: ventas de tandas, pagos de clientes y cualquier otro ingreso.</p>
+        </div>
+        <button class="btn btn-primary" onclick="abrirModalNuevoIngreso()">+ Nuevo ingreso</button>
+      </div>
+      <div class="card" style="margin-bottom:18px;">
+        <div style="font-size:.78rem;color:var(--carbon-suave);text-transform:uppercase;letter-spacing:.03em;font-weight:600;">Total ingresos</div>
+        <div class="caja-saldo" id="ventas-total">$0</div>
+      </div>
+      <div class="card">
+        <table class="data-table">
+          <thead><tr><th>Fecha</th><th>Detalle</th><th>Categoría</th><th class="num">Monto</th></tr></thead>
+          <tbody id="ventas-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         PÁGINA: EGRESOS / GASTOS
+         ============================================================ -->
+    <section class="page" id="page-egresos">
+      <div class="page-header">
+        <div>
+          <h2>Egresos / Gastos</h2>
+          <p>Todo lo que sale: insumos, alquiler, marketing y cualquier otro gasto.</p>
+        </div>
+        <button class="btn btn-primary" onclick="abrirModalNuevoEgreso()">+ Nuevo egreso</button>
+      </div>
+      <div class="card" style="margin-bottom:18px;">
+        <div style="font-size:.78rem;color:var(--carbon-suave);text-transform:uppercase;letter-spacing:.03em;font-weight:600;">Total egresos</div>
+        <div class="caja-saldo" id="egresos-total">$0</div>
+      </div>
+      <div class="card">
+        <table class="data-table">
+          <thead><tr><th>Fecha</th><th>Detalle</th><th>Categoría</th><th class="num">Monto</th></tr></thead>
+          <tbody id="egresos-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         PÁGINA: CAJA
+         ============================================================ -->
+    <section class="page" id="page-caja">
+      <div class="page-header">
+        <div>
+          <h2>Caja</h2>
+          <p>Consolidado automático de Ventas/Ingresos y Egresos/Gastos — como el cuaderno, pero que suma solo.</p>
+        </div>
+        <button class="btn btn-secondary" onclick="abrirModalMovimientoCaja()">+ Nuevo movimiento</button>
+      </div>
+      <div class="card" style="margin-bottom:18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;">
+        <div>
+          <div style="font-size:.78rem;color:var(--carbon-suave);text-transform:uppercase;letter-spacing:.03em;font-weight:600;">Saldo actual</div>
+          <div class="caja-saldo" id="caja-saldo-actual">$0</div>
+        </div>
+      </div>
+      <div class="card">
+        <table class="data-table">
+          <thead>
+            <tr><th>Fecha</th><th>Detalle</th><th>Categoría</th><th class="num">Ingreso</th><th class="num">Egreso</th><th class="num">Saldo</th></tr>
+          </thead>
+          <tbody id="caja-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         PÁGINA: P&L
+         ============================================================ -->
+    <section class="page" id="page-pl">
+      <div class="page-header">
+        <div>
+          <h2>P&amp;L — Estado de resultados</h2>
+          <p>Resultado del emprendimiento con todo lo cargado hasta ahora en Ventas y Egresos.</p>
+        </div>
+      </div>
+      <div class="dash-grid">
+        <div class="card">
+          <h3 style="font-size:1.05rem;margin-bottom:14px;color:var(--verde-ok);">Ingresos por categoría</h3>
+          <div id="pl-ingresos"></div>
+        </div>
+        <div class="card">
+          <h3 style="font-size:1.05rem;margin-bottom:14px;color:var(--rojo-alerta);">Egresos por categoría</h3>
+          <div id="pl-egresos"></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;">
+        <div>
+          <div style="font-size:.78rem;color:var(--carbon-suave);text-transform:uppercase;letter-spacing:.03em;font-weight:600;">Resultado neto</div>
+          <div class="caja-saldo" id="pl-resultado">$0</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:.78rem;color:var(--carbon-suave);">Margen bruto teórico (por costeo de receta)</div>
+          <div style="font-family:'Fraunces',serif;font-size:1.3rem;" id="pl-margen-teorico">0%</div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ============================================================
+     MODALES — formularios reutilizables
+     ============================================================ -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal" id="modal-content"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================================================================
+   SECCIÓN A — ESTADO Y DATOS SEMILLA
+   Todo lo que la app "sabe" vive acá. Los productos con receta
+   recalculan su costo SIEMPRE a partir de los ingredientes vivos:
+   nunca se guarda un costo fijo, así que cambiar un precio de
+   ingrediente actualiza automáticamente todo lo que lo usa.
+   ================================================================ */
+
+const LS_KEY = "tanda_prototipo_v1";
+
+function semillaInicial(){
+  return {
+    // -- ingredientes: costo unitario vigente + un punto histórico
+    //    (el histórico es ilustrativo: el Excel real no guarda esto,
+    //    es justo el hueco que este prototipo viene a llenar)
+    ingredientes: [
+      {id:"pechuga-pollo", nombre:"Pechuga de Pollo", unidad:"g", costo:8.50, costoAnterior:7.20, fechaAnterior:"2026-05-10"},
+      {id:"morron", nombre:"Morrón", unidad:"g", costo:4.00, costoAnterior:3.40, fechaAnterior:"2026-05-10"},
+      {id:"cebolla", nombre:"Cebolla", unidad:"g", costo:0.80, costoAnterior:0.65, fechaAnterior:"2026-05-10"},
+      {id:"cebolla-verdeo", nombre:"Cebolla de Verdeo", unidad:"vara", costo:433.00, costoAnterior:360.00, fechaAnterior:"2026-05-10"},
+      {id:"zanahoria", nombre:"Zanahoria", unidad:"g", costo:1.30, costoAnterior:1.05, fechaAnterior:"2026-05-10"},
+      {id:"yogurt", nombre:"Yogurt", unidad:"g", costo:13.55, costoAnterior:11.40, fechaAnterior:"2026-05-10"},
+      {id:"rapidita", nombre:"Tortilla Wrap (Rapidita)", unidad:"unidad", costo:595.83, costoAnterior:480.00, fechaAnterior:"2026-05-10"},
+      {id:"roast-beef", nombre:"Roast Beef", unidad:"g", costo:15.50, costoAnterior:13.20, fechaAnterior:"2026-05-10"},
+      {id:"salsa-tomate", nombre:"Salsa de Tomate", unidad:"g", costo:8.15, costoAnterior:6.90, fechaAnterior:"2026-05-10"},
+      {id:"queso-cremoso", nombre:"Queso Cremoso", unidad:"g", costo:15.12, costoAnterior:12.80, fechaAnterior:"2026-05-10"},
+      {id:"carne-picada", nombre:"Carne Picada", unidad:"g", costo:10.00, costoAnterior:8.50, fechaAnterior:"2026-05-10"},
+      {id:"cheddar", nombre:"Cheddar", unidad:"g", costo:34.30, costoAnterior:28.00, fechaAnterior:"2026-05-10"},
+      {id:"bondiola", nombre:"Bondiola de Cerdo", unidad:"g", costo:9.80, costoAnterior:8.20, fechaAnterior:"2026-05-10"},
+      {id:"cerveza", nombre:"Cerveza", unidad:"ml", costo:5.63, costoAnterior:4.80, fechaAnterior:"2026-05-10"},
+      {id:"barbacoa", nombre:"Salsa Barbacoa", unidad:"g", costo:11.32, costoAnterior:9.60, fechaAnterior:"2026-05-10"},
+      {id:"huevo", nombre:"Huevo", unidad:"unidad", costo:233.33, costoAnterior:190.00, fechaAnterior:"2026-05-10"},
+      {id:"panceta", nombre:"Panceta", unidad:"g", costo:14.00, costoAnterior:11.90, fechaAnterior:"2026-05-10"},
+      {id:"mostaza", nombre:"Mostaza", unidad:"g", costo:6.08, costoAnterior:5.20, fechaAnterior:"2026-05-10"},
+    ],
+
+    // -- config de costos indirectos, iguales para todo producto tipo "receta"
+    costosIndirectos:{ energia:0.05, equipamiento:0.02, manoObra:0.20, limpieza:0.02, presentacion:289.55 },
+
+    // -- productos: "receta" recalcula solo, "manual" tiene costo fijo cargado a mano
+    productos: [
+      {id:"chicken-bro", nombre:"Chicken Bro", categoria:"Burrito", tipo:"receta", multiplicador:1.5, precioPublicado:8500,
+        receta:[["pechuga-pollo",173.6],["morron",150],["cebolla",80],["cebolla-verdeo",0.6],["zanahoria",20],["yogurt",40],["rapidita",1]]},
+      {id:"chicken-bbq", nombre:"Chicken Bro y BBQ", categoria:"Burrito", tipo:"receta", multiplicador:1.5, precioPublicado:8500,
+        receta:[["pechuga-pollo",173.6],["morron",150],["cebolla",80],["cebolla-verdeo",0.6],["zanahoria",20],["barbacoa",40],["rapidita",1]]},
+      {id:"chicken-mostaza", nombre:"Chicken Bro y Mostaza", categoria:"Burrito", tipo:"receta", multiplicador:1.5, precioPublicado:8500,
+        receta:[["pechuga-pollo",173.6],["morron",150],["cebolla",80],["cebolla-verdeo",0.6],["zanahoria",20],["mostaza",30],["yogurt",20],["rapidita",1]]},
+      {id:"star-beef", nombre:"Star Beef", categoria:"Burrito", tipo:"receta", multiplicador:1.5, precioPublicado:9500,
+        receta:[["roast-beef",142.86],["morron",35.71],["cebolla",28.57],["cebolla-verdeo",0.286],["zanahoria",14.29],["salsa-tomate",71.43],["rapidita",1],["queso-cremoso",30]]},
+      {id:"star-cheddar", nombre:"Star Beef y Cheddar", categoria:"Burrito", tipo:"receta", multiplicador:1.5, precioPublicado:9500,
+        receta:[["roast-beef",142.86],["morron",35.71],["cebolla",28.57],["cebolla-verdeo",0.286],["zanahoria",14.29],["salsa-tomate",71.43],["rapidita",1],["cheddar",30]]},
+      {id:"cheeseburger", nombre:"Cheeseburger", categoria:"Burrito", tipo:"receta", multiplicador:1.5, precioPublicado:8500,
+        receta:[["carne-picada",166.67],["cebolla",30],["salsa-tomate",50],["rapidita",1],["cheddar",90]]},
+      {id:"pork-boss", nombre:"Pork Boss", categoria:"Burrito", tipo:"receta", multiplicador:1.5, precioPublicado:10000,
+        receta:[["bondiola",242.3],["cerveza",38.46],["morron",23.08],["cebolla",23.08],["zanahoria",11.54],["rapidita",1],["barbacoa",19.23]]},
+      {id:"pork-cheddar", nombre:"Pork Boss y Cheddar", categoria:"Burrito", tipo:"receta", multiplicador:1.5, precioPublicado:10000,
+        receta:[["bondiola",242.3],["cerveza",38.46],["morron",23.08],["cebolla",23.08],["zanahoria",11.54],["rapidita",1],["barbacoa",23.08],["cheddar",30]]},
+      {id:"huevo-panceta", nombre:"Burrito Huevo y Panceta", categoria:"Burrito", tipo:"receta", multiplicador:1.5, precioPublicado:5700,
+        receta:[["huevo",3],["queso-cremoso",30],["rapidita",1],["panceta",47]]},
+      {id:"cheesecake", nombre:"Cheese Cake", categoria:"Postre", tipo:"manual", multiplicador:1.0, precioPublicado:8500, costoManual:5800},
+      {id:"chocotorta", nombre:"Chocotorta", categoria:"Postre", tipo:"manual", multiplicador:1.0, precioPublicado:8000, costoManual:5500},
+      {id:"tiramisu", nombre:"Tiramisu", categoria:"Postre", tipo:"manual", multiplicador:1.0, precioPublicado:8000, costoManual:5500},
+      {id:"oreo", nombre:"Oreo", categoria:"Postre", tipo:"manual", multiplicador:1.0, precioPublicado:8500, costoManual:5800},
+    ],
+
+    // -- tandas: el ciclo abrir → cerrar → producción → entregada
+    tandas: [
+      {id:"t12", nombre:"Tanda 27 Jun", estado:"entregada", fechaApertura:"2026-06-24", fechaCierre:"2026-06-27",
+        pedidos:[
+          {cliente:"Dani del Árbol", productoId:"star-cheddar", cantidad:4, precio:8550, pagado:true, entregado:true},
+          {cliente:"Agus", productoId:"chicken-bro", cantidad:2, precio:7650, pagado:true, entregado:true},
+          {cliente:"Agus", productoId:"star-beef", cantidad:1, precio:8550, pagado:true, entregado:true},
+          {cliente:"Agus", productoId:"star-cheddar", cantidad:1, precio:8550, pagado:true, entregado:true},
+          {cliente:"Agus", productoId:"pork-boss", cantidad:1, precio:9000, pagado:true, entregado:true},
+          {cliente:"Agus", productoId:"pork-cheddar", cantidad:1, precio:9000, pagado:true, entregado:true},
+          {cliente:"Agus", productoId:"cheeseburger", cantidad:2, precio:7650, pagado:true, entregado:true},
+          {cliente:"Juan", productoId:"pork-cheddar", cantidad:1, precio:10000, pagado:true, entregado:true},
+          {cliente:"Tincho", productoId:"chicken-bro", cantidad:1, precio:7650, pagado:true, entregado:true},
+          {cliente:"Tincho", productoId:"chicken-bbq", cantidad:1, precio:7650, pagado:true, entregado:true},
+          {cliente:"Tincho", productoId:"chicken-mostaza", cantidad:5, precio:7650, pagado:true, entregado:true},
+          {cliente:"Tincho", productoId:"cheeseburger", cantidad:1, precio:7650, pagado:true, entregado:true},
+          {cliente:"Mai", productoId:"star-beef", cantidad:5, precio:8550, pagado:true, entregado:true},
+          {cliente:"Mai", productoId:"chicken-bro", cantidad:5, precio:7650, pagado:true, entregado:true},
+          {cliente:"Mama y amigas", productoId:"chicken-mostaza", cantidad:1, precio:8500, pagado:true, entregado:true},
+          {cliente:"Mama y amigas", productoId:"chicken-bbq", cantidad:1, precio:8500, pagado:true, entregado:true},
+          {cliente:"Mama y amigas", productoId:"pork-boss", cantidad:1, precio:10000, pagado:true, entregado:true},
+          {cliente:"Mama y amigas", productoId:"star-cheddar", cantidad:2, precio:9500, pagado:true, entregado:true},
+          {cliente:"Mama y amigas", productoId:"star-beef", cantidad:1, precio:9500, pagado:true, entregado:true},
+        ]},
+      {id:"t13", nombre:"Tanda 04 Jul", estado:"entregada", fechaApertura:"2026-07-01", fechaCierre:"2026-07-05",
+        pedidos:[
+          {cliente:"Aylu", productoId:"star-cheddar", cantidad:5, precio:8550, pagado:false, entregado:true},
+          {cliente:"Aylu", productoId:"pork-cheddar", cantidad:5, precio:9000, pagado:false, entregado:true},
+          {cliente:"Silvia", productoId:"star-cheddar", cantidad:2, precio:9500, pagado:true, entregado:true},
+          {cliente:"Silvia", productoId:"pork-boss", cantidad:2, precio:10000, pagado:true, entregado:true},
+          {cliente:"Silvia", productoId:"chicken-bbq", cantidad:1, precio:8500, pagado:true, entregado:true},
+          {cliente:"Silvia", productoId:"chicken-mostaza", cantidad:1, precio:8500, pagado:true, entregado:true},
+          {cliente:"Chicos Costa", productoId:"chicken-bbq", cantidad:2, precio:6800, pagado:true, entregado:true},
+          {cliente:"Chicos Costa", productoId:"star-cheddar", cantidad:2, precio:7600, pagado:true, entregado:true},
+          {cliente:"Chicos Costa", productoId:"pork-boss", cantidad:2, precio:8000, pagado:true, entregado:true},
+          {cliente:"Chicos Costa", productoId:"pork-cheddar", cantidad:4, precio:8000, pagado:true, entregado:true},
+          {cliente:"Marce", productoId:"pork-cheddar", cantidad:2, precio:10000, pagado:true, entregado:true},
+          {cliente:"Marce", productoId:"chicken-mostaza", cantidad:2, precio:8500, pagado:true, entregado:true},
+          {cliente:"Javier Cesario", productoId:"star-beef", cantidad:4, precio:9500, pagado:true, entregado:true},
+          {cliente:"Javier Cesario", productoId:"star-cheddar", cantidad:4, precio:9500, pagado:true, entregado:true},
+        ]},
+      {id:"t14", nombre:"Tanda 13 Jul", estado:"abierta", fechaApertura:"2026-07-13", fechaCierre:null,
+        pedidos:[
+          {cliente:"Marce", productoId:"chicken-mostaza", cantidad:5, precio:7650, pagado:false, entregado:false},
+          {cliente:"Marce", productoId:"chicken-bbq", cantidad:5, precio:7650, pagado:false, entregado:false},
+        ]},
+    ],
+
+    // -- stock de producto terminado (unidades)
+    stockProductos:{
+      "chicken-bro":{hecho:6,reservado:0}, "chicken-bbq":{hecho:5,reservado:0}, "chicken-mostaza":{hecho:0,reservado:0},
+      "star-beef":{hecho:3,reservado:0}, "star-cheddar":{hecho:2,reservado:0}, "cheeseburger":{hecho:4,reservado:0},
+      "pork-boss":{hecho:0,reservado:0}, "pork-cheddar":{hecho:2,reservado:0}, "huevo-panceta":{hecho:0,reservado:0},
+      "cheesecake":{hecho:3,reservado:0}, "chocotorta":{hecho:3,reservado:0}, "tiramisu":{hecho:2,reservado:0}, "oreo":{hecho:2,reservado:0},
+    },
+
+    // -- caja: ingresos/egresos, orden cronológico
+    caja:[
+      {fecha:"2026-06-24", detalle:"Carnicería", categoria:"Proveedores", tipo:"egreso", monto:151785},
+      {fecha:"2026-06-25", detalle:"Verdulería", categoria:"Proveedores", tipo:"egreso", monto:17217},
+      {fecha:"2026-06-26", detalle:"Tortillas", categoria:"Proveedores", tipo:"egreso", monto:71500},
+      {fecha:"2026-06-27", detalle:"Venta Tanda 27 Jun", categoria:"Ventas", tipo:"ingreso", monto:734000},
+      {fecha:"2026-06-30", detalle:"Etiquetas y bolsas", categoria:"Marketing", tipo:"egreso", monto:22800},
+      {fecha:"2026-07-02", detalle:"Carnicería", categoria:"Proveedores", tipo:"egreso", monto:180400},
+      {fecha:"2026-07-03", detalle:"Verdulería", categoria:"Proveedores", tipo:"egreso", monto:11770},
+      {fecha:"2026-07-05", detalle:"Venta Tanda 04 Jul", categoria:"Ventas", tipo:"ingreso", monto:531800},
+      {fecha:"2026-07-06", detalle:"Alquiler cocina", categoria:"Alquiler", tipo:"egreso", monto:175000},
+    ],
+
+    // -- tickets de compra: historial de lo cargado, que alimenta el costo de ingredientes
+    tickets: [],
+  };
+}
+
+let state = cargarEstado();
+
+function cargarEstado(){
+  const guardado = localStorage.getItem(LS_KEY);
+  if(guardado){
+    try{
+      const datos = JSON.parse(guardado);
+      if(!datos.tickets) datos.tickets = []; // compatibilidad con estados guardados antes de esta sección
+      return datos;
+    }catch(e){ /* si está corrupto, recreamos */ }
+  }
+  return semillaInicial();
+}
+
+function guardarEstado(){
+  localStorage.setItem(LS_KEY, JSON.stringify(state));
+}
+
+
+/* ================================================================
+   SECCIÓN B — UTILIDADES DE CÁLCULO Y FORMATO
+   Acá vive la lógica de costeo. Nada de esto se guarda calculado:
+   se recalcula siempre "en vivo" leyendo el estado actual.
+   ================================================================ */
+
+const $ = (sel, ctx=document) => ctx.querySelector(sel);
+const $all = (sel, ctx=document) => Array.from(ctx.querySelectorAll(sel));
+
+function money(n){
+  return "$" + Math.round(n).toLocaleString("es-AR");
+}
+function pct(n){ return (n*100).toFixed(1) + "%"; }
+
+function getIngrediente(id){ return state.ingredientes.find(i => i.id === id); }
+function getProducto(id){ return state.productos.find(p => p.id === id); }
+function getTanda(id){ return state.tandas.find(t => t.id === id); }
+
+// costo directo del producto (siempre recalculado a partir de ingredientes vivos)
+function costoDirecto(producto){
+  if(producto.tipo === "manual") return producto.costoManual;
+  return producto.receta.reduce((acc,[ingId,cant]) => {
+    const ing = getIngrediente(ingId);
+    return acc + (ing ? ing.costo * cant : 0);
+  }, 0);
+}
+
+// precio sugerido = costo directo x margen objetivo + costos indirectos prorrateados
+function precioSugerido(producto){
+  const cd = costoDirecto(producto);
+  const base = cd * producto.multiplicador;
+  const ci = state.costosIndirectos;
+  const indirectosPct = ci.energia + ci.equipamiento + ci.manoObra + ci.limpieza;
+  const presentacion = producto.tipo === "receta" ? ci.presentacion : 0;
+  return base + (base * indirectosPct) + presentacion;
+}
+
+function gananciaPorUnidad(producto){
+  return producto.precioPublicado - costoDirecto(producto);
+}
+function margenPct(producto){
+  const p = producto.precioPublicado;
+  if(!p) return 0;
+  return gananciaPorUnidad(producto) / p;
+}
+
+// variación de precio de un ingrediente vs. el punto histórico guardado
+function variacionIngrediente(ing){
+  if(!ing.costoAnterior) return null;
+  return (ing.costo - ing.costoAnterior) / ing.costoAnterior;
+}
+
+// todas las tandas cuyos pedidos ya se entregaron (para métricas "reales")
+function pedidosEntregados(){
+  const out = [];
+  state.tandas.forEach(t => t.pedidos.forEach(p => { if(p.entregado) out.push({...p, tandaId:t.id}); }));
+  return out;
+}
+
+function toast(msg){
+  const el = $("#toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove("show"), 2200);
+}
+
+function uid(prefix){ return prefix + "_" + Math.random().toString(36).slice(2,9); }
+
+
+/* ================================================================
+   SECCIÓN C — RENDER: DASHBOARD
+   ================================================================ */
+function renderDashboard(){
+  const entregados = pedidosEntregados();
+  const unidades = entregados.reduce((a,p) => a + p.cantidad, 0);
+  const ventasBrutas = entregados.reduce((a,p) => a + p.cantidad*p.precio, 0);
+  const costoTotal = entregados.reduce((a,p) => {
+    const prod = getProducto(p.productoId);
+    return a + (prod ? costoDirecto(prod)*p.cantidad : 0);
+  }, 0);
+  const gananciaNeta = ventasBrutas - costoTotal;
+  const margenProm = ventasBrutas ? gananciaNeta/ventasBrutas : 0;
+  const caja = state.caja.reduce((s,m) => s + (m.tipo==="ingreso" ? m.monto : -m.monto), 0);
+
+  $("#dash-kpis").innerHTML = `
+    <div class="card kpi-card"><div class="kpi-label">Unidades vendidas</div><div class="kpi-value">${unidades}</div><div class="kpi-sub">pedidos entregados</div></div>
+    <div class="card kpi-card"><div class="kpi-label">Ventas brutas</div><div class="kpi-value">${money(ventasBrutas)}</div></div>
+    <div class="card kpi-card"><div class="kpi-label">Ganancia neta</div><div class="kpi-value accent">${money(gananciaNeta)}</div></div>
+    <div class="card kpi-card"><div class="kpi-label">Margen promedio</div><div class="kpi-value accent-oliva">${pct(margenProm)}</div></div>
+    <div class="card kpi-card"><div class="kpi-label">Caja disponible</div><div class="kpi-value">${money(caja)}</div></div>
+  `;
+
+  // ranking por ganancia
+  const porProducto = {};
+  entregados.forEach(p => {
+    const prod = getProducto(p.productoId);
+    if(!prod) return;
+    const g = gananciaPorUnidad(prod) * p.cantidad;
+    porProducto[prod.id] = (porProducto[prod.id]||{nombre:prod.nombre,ganancia:0});
+    porProducto[prod.id].ganancia += g;
+  });
+  const ranking = Object.values(porProducto).sort((a,b) => b.ganancia-a.ganancia).slice(0,6);
+  const maxG = ranking.length ? ranking[0].ganancia : 1;
+  $("#dash-ranking").innerHTML = ranking.length ? ranking.map((r,i) => `
+    <div class="rank-row">
+      <div class="rank-num">${i+1}</div>
+      <div class="rank-bar-wrap">
+        <div class="rank-bar-name"><span>${r.nombre}</span><span class="g">${money(r.ganancia)}</span></div>
+        <div class="rank-bar-track"><div class="rank-bar-fill" style="width:${Math.max(6,(r.ganancia/maxG)*100)}%"></div></div>
+      </div>
+    </div>`).join("") : `<p class="empty-hint">Todavía no hay pedidos entregados.</p>`;
+
+  // resumen de tandas
+  $("#dash-tandas-resumen").innerHTML = state.tandas.slice().reverse().map(t => {
+    const total = t.pedidos.reduce((a,p)=>a+p.cantidad*p.precio,0);
+    return `<div class="rank-row" style="align-items:center;">
+      <div style="flex:1;">
+        <div style="font-weight:600;font-size:.9rem;">${t.nombre}</div>
+        <div style="font-size:.78rem;color:var(--carbon-suave);">${t.pedidos.length} pedidos · ${money(total)}</div>
+      </div>
+      <span class="badge badge-${t.estado}">${etiquetaEstado(t.estado)}</span>
+    </div>`;
+  }).join("");
+}
+
+function etiquetaEstado(e){
+  return {abierta:"Abierta",cerrada:"Cerrada",produccion:"En producción",entregada:"Entregada"}[e] || e;
+}
+
+
+/* ================================================================
+   SECCIÓN D — RENDER: PEDIDOS / TANDAS
+   Acá vive el ciclo: abrir tanda -> agregar pedidos -> cerrar
+   (se computa la lista de compras sola) -> producción -> entregada.
+   ================================================================ */
+function renderPedidos(){
+  const cont = $("#tandas-list");
+  if(!state.tandas.length){ cont.innerHTML = `<p class="empty-hint">No hay tandas todavía. Abrí la primera.</p>`; return; }
+
+  cont.innerHTML = state.tandas.slice().reverse().map(t => {
+    const totalPedidos = t.pedidos.reduce((a,p)=>a+p.cantidad,0);
+    const totalVenta = t.pedidos.reduce((a,p)=>a+p.cantidad*p.precio,0);
+
+    const filasPedidos = t.pedidos.map((p,idx) => {
+      const prod = getProducto(p.productoId);
+      return `<tr>
+        <td>${p.cliente}</td>
+        <td>${prod ? prod.nombre : "—"}</td>
+        <td class="num">${p.cantidad}</td>
+        <td class="num">${money(p.precio)}</td>
+        <td><span class="badge badge-${p.pagado?'si':'no'}">${p.pagado?'Pagado':'Pendiente'}</span></td>
+        <td><span class="badge badge-${p.entregado?'si':'no'}">${p.entregado?'Sí':'No'}</span></td>
+        <td>
+          ${t.estado==="abierta" ? `<button class="btn-danger-ghost" onclick="quitarPedido('${t.id}',${idx})">Quitar</button>` : `
+            <button class="btn-ghost btn-sm" onclick="togglePago('${t.id}',${idx})">${p.pagado?'Marcar pendiente':'Marcar pagado'}</button>`}
+        </td>
+      </tr>`;
+    }).join("");
+
+    const listaCompras = (t.estado !== "abierta") ? renderListaCompras(t) : "";
+
+    return `<div class="card tanda-card">
+      <div class="tanda-card-head">
+        <div>
+          <h3>${t.nombre} <span class="badge badge-${t.estado}" style="margin-left:8px;">${etiquetaEstado(t.estado)}</span></h3>
+          <div class="tanda-meta">Abierta el ${fmtFecha(t.fechaApertura)}${t.fechaCierre ? " · cerrada el "+fmtFecha(t.fechaCierre) : ""} · ${totalPedidos} unidades · ${money(totalVenta)}</div>
+        </div>
+        <div class="tanda-actions">
+          ${t.estado==="abierta" ? `<button class="btn btn-secondary btn-sm" onclick="abrirModalNuevoPedido('${t.id}')">+ Agregar pedido</button>
+            <button class="btn btn-primary btn-sm" onclick="cerrarTanda('${t.id}')">Cerrar tanda</button>` : ""}
+          ${t.estado==="cerrada" ? `<button class="btn btn-oliva btn-sm" onclick="avanzarEstado('${t.id}','produccion')">Pasar a producción</button>` : ""}
+          ${t.estado==="produccion" ? `<button class="btn btn-oliva btn-sm" onclick="avanzarEstado('${t.id}','entregada')">Marcar entregada</button>` : ""}
+        </div>
+      </div>
+      <table class="data-table">
+        <thead><tr><th>Cliente</th><th>Producto</th><th class="num">Cant.</th><th class="num">Precio</th><th>Pago</th><th>Entregado</th><th></th></tr></thead>
+        <tbody>${filasPedidos || `<tr><td colspan="7" class="empty-hint">Sin pedidos todavía.</td></tr>`}</tbody>
+      </table>
+      ${listaCompras}
+    </div>`;
+  }).join("");
+}
+
+// suma, por ingrediente, todo lo que se necesita para producir los pedidos de la tanda
+// (esto reemplaza a mano la cuenta que hoy se hace en la hoja de Stock)
+function renderListaCompras(t){
+  const necesidad = {};
+  t.pedidos.forEach(p => {
+    const prod = getProducto(p.productoId);
+    if(!prod || prod.tipo !== "receta") return;
+    prod.receta.forEach(([ingId,cant]) => {
+      necesidad[ingId] = (necesidad[ingId]||0) + cant*p.cantidad;
+    });
+  });
+  const items = Object.entries(necesidad);
+  if(!items.length) return "";
+  return `<div class="compras-box">
+    <h4>Lista de compras de esta tanda (calculada sola)</h4>
+    <div class="compras-list">
+      ${items.map(([id,cant]) => {
+        const ing = getIngrediente(id);
+        return `<div class="compras-item"><span>${ing?ing.nombre:id}</span><b>${cant.toFixed(1)} ${ing?ing.unidad:""}</b></div>`;
+      }).join("")}
+    </div>
+  </div>`;
+}
+
+function fmtFecha(iso){
+  if(!iso) return "";
+  const [y,m,d] = iso.split("-");
+  return `${d}/${m}`;
+}
+
+function cerrarTanda(tandaId){
+  const t = getTanda(tandaId);
+  if(!t.pedidos.length){ toast("Agregá al menos un pedido antes de cerrar la tanda"); return; }
+  t.estado = "cerrada";
+  t.fechaCierre = new Date().toISOString().slice(0,10);
+  guardarEstado(); renderAll();
+  toast("Tanda cerrada — mirá la lista de compras que se armó sola");
+}
+function avanzarEstado(tandaId, nuevo){
+  const t = getTanda(tandaId);
+  t.estado = nuevo;
+  if(nuevo === "entregada"){ t.pedidos.forEach(p => p.entregado = true); }
+  guardarEstado(); renderAll();
+  toast(nuevo === "entregada" ? "Tanda entregada — ya impacta en el dashboard" : "Tanda en producción");
+}
+function togglePago(tandaId, idx){
+  const t = getTanda(tandaId);
+  const p = t.pedidos[idx];
+  p.pagado = !p.pagado;
+  if(p.pagado){
+    state.caja.push({fecha:new Date().toISOString().slice(0,10), detalle:`Pago de ${p.cliente}`, categoria:"Ventas", tipo:"ingreso", monto:p.cantidad*p.precio});
+  }
+  guardarEstado(); renderAll();
+}
+function quitarPedido(tandaId, idx){
+  const t = getTanda(tandaId);
+  t.pedidos.splice(idx,1);
+  guardarEstado(); renderAll();
+}
+
+
+/* ================================================================
+   SECCIÓN E — RENDER: RECETAS & COSTEO
+   ================================================================ */
+function renderProductos(){
+  $("#productos-grid").innerHTML = state.productos.map(p => {
+    const cd = costoDirecto(p);
+    const sugerido = precioSugerido(p);
+    const ganancia = gananciaPorUnidad(p);
+    const margen = margenPct(p);
+    const margenClase = margen >= 0.4 ? "margen-alto" : "margen-bajo";
+    const detalleReceta = p.tipo === "receta" ? p.receta.map(([ingId,cant]) => {
+      const ing = getIngrediente(ingId);
+      const sub = ing ? ing.costo*cant : 0;
+      return `<div class="ing-line"><span>${ing?ing.nombre:ingId} — ${cant} ${ing?ing.unidad:""}</span><span>${money(sub)}</span></div>`;
+    }).join("") : `<div class="ing-line"><span>Costo cargado a mano (sin receta detallada)</span></div>`;
+
+    return `<div class="card producto-card">
+      <span class="cat-tag">${p.categoria}</span>
+      <h3>${p.nombre}</h3>
+      <div class="precio-row"><span class="lbl">Costo directo</span><span class="val">${money(cd)}</span></div>
+      <div class="precio-row"><span class="lbl">Precio sugerido (margen objetivo)</span><span class="val">${money(sugerido)}</span></div>
+      <div class="precio-row"><span class="lbl">Precio publicado</span><span class="val">${money(p.precioPublicado)}</span></div>
+      <div class="precio-row"><span class="lbl">Ganancia por unidad</span><span class="val">${money(ganancia)}</span></div>
+      <span class="margen-pill ${margenClase}">${pct(margen)} de margen</span>
+      <div style="display:flex;align-items:center;gap:14px;margin-top:10px;">
+        <span class="recipe-toggle" style="margin-top:0;" onclick="this.parentElement.nextElementSibling.classList.toggle('open')">Ver receta ▾</span>
+        <button class="btn-ghost btn-sm" onclick="abrirModalEditarProducto('${p.id}')">✎ Editar</button>
+      </div>
+      <div class="recipe-detail">${detalleReceta}</div>
+    </div>`;
+  }).join("");
+}
+
+
+/* ================================================================
+   SECCIÓN F — RENDER: INGREDIENTES
+   ================================================================ */
+function renderIngredientes(){
+  $("#ingredientes-tbody").innerHTML = state.ingredientes.map(ing => {
+    const variacion = variacionIngrediente(ing);
+    return `<tr>
+      <td>${ing.nombre}</td>
+      <td>${ing.unidad}</td>
+      <td class="num">$${ing.costo.toFixed(2)}</td>
+      <td class="num">${ing.costoAnterior ? "$"+ing.costoAnterior.toFixed(2) : "—"}</td>
+      <td class="num">${variacion!==null ? `<span class="inflacion-chip inflacion-sube">▲ ${pct(variacion)}</span>` : "—"}</td>
+      <td><button class="btn-ghost btn-sm" onclick="abrirModalActualizarPrecio('${ing.id}')">Actualizar precio</button></td>
+    </tr>`;
+  }).join("");
+}
+
+
+/* ================================================================
+   SECCIÓN F.1 — RENDER: TICKETS DE COMPRA
+   Cada línea de un ticket actualiza (o crea) un ingrediente en
+   state.ingredientes — de ahí en más, recetas e Ingredientes ya
+   leen ese costo como cualquier otro, sin lógica separada.
+   ================================================================ */
+function renderTickets(){
+  const cont = $("#tickets-list");
+  if(!state.tickets || !state.tickets.length){
+    cont.innerHTML = `<p class="empty-hint">Todavía no cargaste ningún ticket.</p>`;
+    return;
+  }
+  cont.innerHTML = state.tickets.slice().reverse().map(t => `
+    <div class="card" style="margin-bottom:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+        <div>
+          <strong>${t.comercio}</strong>
+          <div style="font-size:.78rem;color:var(--carbon-suave);">${fmtFecha(t.fecha)} · ${t.lineas.length} producto${t.lineas.length===1?'':'s'}</div>
+        </div>
+        <div style="font-family:'Fraunces',serif;font-size:1.2rem;">${money(t.total)}</div>
+      </div>
+      <table class="data-table">
+        <thead><tr><th>Producto</th><th class="num">Cantidad</th><th>Unidad</th><th class="num">Precio pagado</th><th class="num">Costo unitario</th></tr></thead>
+        <tbody>
+          ${t.lineas.map(l => `<tr>
+            <td>${l.nombre}</td>
+            <td class="num">${l.cantidad}</td>
+            <td>${l.unidad}</td>
+            <td class="num">${money(l.precioTotal)}</td>
+            <td class="num">${money(l.precioTotal/l.cantidad)}</td>
+          </tr>`).join("")}
+        </tbody>
+      </table>
+    </div>`).join("");
+}
+
+
+/* ================================================================
+   SECCIÓN G — RENDER: STOCK
+   ================================================================ */
+function renderStock(){
+  $("#stock-tbody").innerHTML = state.productos.map(p => {
+    const s = state.stockProductos[p.id] || {hecho:0,reservado:0};
+    const disponible = s.hecho - s.reservado;
+    const clase = disponible <= 2 ? "stock-bajo" : "stock-ok";
+    return `<tr>
+      <td>${p.nombre}</td>
+      <td class="num">${s.hecho}</td>
+      <td class="num">${s.reservado}</td>
+      <td class="num stock-badge ${clase}">${disponible}</td>
+      <td>
+        <button class="btn-ghost btn-sm" onclick="ajustarStock('${p.id}',1)">+1</button>
+        <button class="btn-ghost btn-sm" onclick="ajustarStock('${p.id}',-1)">-1</button>
+      </td>
+    </tr>`;
+  }).join("");
+}
+function ajustarStock(prodId, delta){
+  const s = state.stockProductos[prodId] || (state.stockProductos[prodId]={hecho:0,reservado:0});
+  s.hecho = Math.max(0, s.hecho+delta);
+  guardarEstado(); renderStock();
+}
+
+
+/* ================================================================
+   SECCIÓN H — RENDER: CAJA
+   ================================================================ */
+function renderCaja(){
+  let saldo = 0;
+  const filas = state.caja.map(m => {
+    saldo += (m.tipo==="ingreso" ? m.monto : -m.monto);
+    return {...m, saldo};
+  });
+  $("#caja-saldo-actual").textContent = money(saldo);
+  $("#caja-tbody").innerHTML = filas.slice().reverse().map(m => `
+    <tr>
+      <td>${fmtFecha(m.fecha)}</td>
+      <td>${m.detalle}</td>
+      <td>${m.categoria}</td>
+      <td class="num mov-ingreso">${m.tipo==="ingreso"?money(m.monto):""}</td>
+      <td class="num mov-egreso">${m.tipo==="egreso"?money(m.monto):""}</td>
+      <td class="num">${money(m.saldo)}</td>
+    </tr>`).join("");
+}
+
+
+/* ================================================================
+   SECCIÓN H.1 — RENDER: VENTAS / INGRESOS Y EGRESOS / GASTOS
+   Son vistas filtradas del mismo state.caja — Caja es la
+   consolidación de estas dos, no una fuente de datos aparte.
+   ================================================================ */
+function renderVentas(){
+  const ingresos = state.caja.filter(m => m.tipo === "ingreso");
+  const total = ingresos.reduce((a,m) => a+m.monto, 0);
+  $("#ventas-total").textContent = money(total);
+  $("#ventas-tbody").innerHTML = ingresos.length ? ingresos.slice().reverse().map(m => `
+    <tr><td>${fmtFecha(m.fecha)}</td><td>${m.detalle}</td><td>${m.categoria}</td><td class="num mov-ingreso">${money(m.monto)}</td></tr>
+  `).join("") : `<tr><td colspan="4" class="empty-hint">Todavía no hay ingresos cargados.</td></tr>`;
+}
+function renderEgresos(){
+  const egresos = state.caja.filter(m => m.tipo === "egreso");
+  const total = egresos.reduce((a,m) => a+m.monto, 0);
+  $("#egresos-total").textContent = money(total);
+  $("#egresos-tbody").innerHTML = egresos.length ? egresos.slice().reverse().map(m => `
+    <tr><td>${fmtFecha(m.fecha)}</td><td>${m.detalle}</td><td>${m.categoria}</td><td class="num mov-egreso">${money(m.monto)}</td></tr>
+  `).join("") : `<tr><td colspan="4" class="empty-hint">Todavía no hay egresos cargados.</td></tr>`;
+}
+
+
+/* ================================================================
+   SECCIÓN H.2 — RENDER: P&L
+   Estado de resultados con todo lo cargado en Ventas y Egresos,
+   más un margen teórico de referencia calculado por costeo de receta.
+   ================================================================ */
+function renderPL(){
+  const ingresos = state.caja.filter(m => m.tipo === "ingreso");
+  const egresos = state.caja.filter(m => m.tipo === "egreso");
+  const porCategoria = (arr) => {
+    const m = {};
+    arr.forEach(x => { m[x.categoria] = (m[x.categoria]||0) + x.monto; });
+    return Object.entries(m).sort((a,b) => b[1]-a[1]);
+  };
+  const totalIngresos = ingresos.reduce((a,m) => a+m.monto, 0);
+  const totalEgresos = egresos.reduce((a,m) => a+m.monto, 0);
+
+  $("#pl-ingresos").innerHTML = (porCategoria(ingresos).map(([cat,monto]) => `
+    <div class="precio-row"><span class="lbl">${cat}</span><span class="val">${money(monto)}</span></div>
+  `).join("") || `<p class="empty-hint">Sin ingresos cargados.</p>`) +
+    `<div class="precio-row" style="border-top:2px solid var(--crema-borde);font-weight:700;"><span>Total ingresos</span><span>${money(totalIngresos)}</span></div>`;
+
+  $("#pl-egresos").innerHTML = (porCategoria(egresos).map(([cat,monto]) => `
+    <div class="precio-row"><span class="lbl">${cat}</span><span class="val">${money(monto)}</span></div>
+  `).join("") || `<p class="empty-hint">Sin egresos cargados.</p>`) +
+    `<div class="precio-row" style="border-top:2px solid var(--crema-borde);font-weight:700;"><span>Total egresos</span><span>${money(totalEgresos)}</span></div>`;
+
+  const resultado = totalIngresos - totalEgresos;
+  const elResultado = $("#pl-resultado");
+  elResultado.textContent = money(resultado);
+  elResultado.style.color = resultado >= 0 ? "var(--verde-ok)" : "var(--rojo-alerta)";
+
+  const entregados = pedidosEntregados();
+  const ventasBrutas = entregados.reduce((a,p) => a + p.cantidad*p.precio, 0);
+  const costoTotal = entregados.reduce((a,p) => {
+    const prod = getProducto(p.productoId);
+    return a + (prod ? costoDirecto(prod)*p.cantidad : 0);
+  }, 0);
+  const margenTeorico = ventasBrutas ? (ventasBrutas-costoTotal)/ventasBrutas : 0;
+  $("#pl-margen-teorico").textContent = pct(margenTeorico);
+}
+
+
+/* ================================================================
+   SECCIÓN I — MODALES (formularios)
+   ================================================================ */
+function abrirModal(html){
+  $("#modal-content").innerHTML = html;
+  $("#modal-overlay").classList.add("open");
+}
+function cerrarModal(){ $("#modal-overlay").classList.remove("open"); }
+$("#modal-overlay").addEventListener("click", e => { if(e.target.id === "modal-overlay") cerrarModal(); });
+
+function abrirModalActualizarPrecio(ingId){
+  const ing = getIngrediente(ingId);
+  abrirModal(`
+    <h3>Actualizar precio</h3>
+    <div class="modal-sub">${ing.nombre} — costo actual $${ing.costo.toFixed(2)} / ${ing.unidad}</div>
+    <div class="field"><label>Nuevo costo por ${ing.unidad}</label><input type="number" step="0.01" id="inp-nuevo-costo" value="${ing.costo}"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="cerrarModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarNuevoPrecio('${ingId}')">Guardar y recalcular</button>
+    </div>`);
+}
+function guardarNuevoPrecio(ingId){
+  const ing = getIngrediente(ingId);
+  const nuevo = parseFloat($("#inp-nuevo-costo").value);
+  if(isNaN(nuevo) || nuevo <= 0) return;
+  ing.costoAnterior = ing.costo;
+  ing.fechaAnterior = new Date().toISOString().slice(0,10);
+  ing.costo = nuevo;
+  guardarEstado(); cerrarModal(); renderAll();
+  toast(`${ing.nombre} actualizado — todas sus recetas ya recalcularon el costo`);
+}
+
+function abrirModalNuevoIngrediente(){
+  abrirModal(`
+    <h3>Nuevo ingrediente</h3>
+    <div class="field" style="margin-bottom:12px;"><label>Nombre</label><input id="inp-ing-nombre" placeholder="ej. Palta"></div>
+    <div class="form-row" style="grid-template-columns:1fr 1fr;">
+      <div class="field"><label>Unidad</label><input id="inp-ing-unidad" placeholder="g / ml / unidad"></div>
+      <div class="field"><label>Costo unitario</label><input type="number" step="0.01" id="inp-ing-costo" placeholder="0.00"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="cerrarModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarNuevoIngrediente()">Agregar</button>
+    </div>`);
+}
+function guardarNuevoIngrediente(){
+  const nombre = $("#inp-ing-nombre").value.trim();
+  const unidad = $("#inp-ing-unidad").value.trim() || "unidad";
+  const costo = parseFloat($("#inp-ing-costo").value);
+  if(!nombre || isNaN(costo)) { toast("Completá nombre y costo"); return; }
+  state.ingredientes.push({id:uid("ing"), nombre, unidad, costo, costoAnterior:null, fechaAnterior:null});
+  guardarEstado(); cerrarModal(); renderAll();
+  toast("Ingrediente agregado");
+}
+
+function abrirModalNuevoProducto(){
+  const opcionesIng = state.ingredientes.map(i => `<option value="${i.id}">${i.nombre}</option>`).join("");
+  abrirModal(`
+    <h3>Nuevo producto</h3>
+    <div class="modal-sub">Para el prototipo: cargá nombre, categoría y precio. La receta detallada se agrega luego editando el archivo de datos.</div>
+    <div class="field" style="margin-bottom:12px;"><label>Nombre</label><input id="inp-prod-nombre" placeholder="ej. Burrito Vegano"></div>
+    <div class="form-row" style="grid-template-columns:1fr 1fr;">
+      <div class="field"><label>Categoría</label><input id="inp-prod-cat" placeholder="Burrito / Postre"></div>
+      <div class="field"><label>Precio publicado</label><input type="number" id="inp-prod-precio" placeholder="0"></div>
+    </div>
+    <div class="form-row" style="grid-template-columns:1fr 1fr;">
+      <div class="field"><label>Costo directo (manual)</label><input type="number" id="inp-prod-costo" placeholder="0"></div>
+      <div class="field"><label>Margen objetivo (x)</label><input type="number" step="0.1" id="inp-prod-mult" value="1.5"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="cerrarModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarNuevoProducto()">Agregar</button>
+    </div>`);
+}
+function guardarNuevoProducto(){
+  const nombre = $("#inp-prod-nombre").value.trim();
+  const categoria = $("#inp-prod-cat").value.trim() || "Otro";
+  const precioPublicado = parseFloat($("#inp-prod-precio").value) || 0;
+  const costoManual = parseFloat($("#inp-prod-costo").value) || 0;
+  const multiplicador = parseFloat($("#inp-prod-mult").value) || 1.5;
+  if(!nombre){ toast("Poné un nombre"); return; }
+  state.productos.push({id:uid("prod"), nombre, categoria, tipo:"manual", multiplicador, precioPublicado, costoManual});
+  state.stockProductos[state.productos[state.productos.length-1].id] = {hecho:0,reservado:0};
+  guardarEstado(); cerrarModal(); renderAll();
+  toast("Producto agregado");
+}
+
+// -- edición de un producto existente, incluida su receta (agregar/quitar/cambiar ingredientes)
+let modalProductoDraft = null;
+
+function abrirModalEditarProducto(prodId){
+  const p = getProducto(prodId);
+  modalProductoDraft = {
+    id: p.id,
+    nombre: p.nombre,
+    categoria: p.categoria,
+    tipo: p.tipo,
+    multiplicador: p.multiplicador || 1.5,
+    precioPublicado: p.precioPublicado,
+    costoManual: p.costoManual || 0,
+    receta: p.tipo === "receta" ? p.receta.map(([ingId,cant]) => ({ingId, cantidad:cant})) : [],
+  };
+  if(modalProductoDraft.tipo === "receta" && !modalProductoDraft.receta.length){
+    modalProductoDraft.receta.push({ingId: state.ingredientes[0] ? state.ingredientes[0].id : "", cantidad:0});
+  }
+  renderModalEditarProducto();
+}
+
+function renderModalEditarProducto(){
+  const d = modalProductoDraft;
+  const opcionesIng = (selId) => state.ingredientes.map(i => `<option value="${i.id}" ${i.id===selId?'selected':''}>${i.nombre} (${i.unidad})</option>`).join("");
+  const filasReceta = d.receta.map((row,i) => `
+    <div class="form-row" style="grid-template-columns:1fr 90px 34px;gap:8px;margin-bottom:8px;align-items:center;">
+      <select onchange="modalProductoDraft.receta[${i}].ingId=this.value">${opcionesIng(row.ingId)}</select>
+      <input type="number" step="0.1" value="${row.cantidad}" oninput="modalProductoDraft.receta[${i}].cantidad=parseFloat(this.value)||0">
+      <button type="button" class="btn-danger-ghost" onclick="quitarFilaRecetaDraft(${i})">&times;</button>
+    </div>`).join("");
+
+  abrirModal(`
+    <h3>Editar producto</h3>
+    <div class="modal-sub">Los cambios en la receta recalculan el costo directo al instante — no hace falta tocar nada más.</div>
+    <div class="field" style="margin-bottom:12px;"><label>Nombre</label><input value="${d.nombre}" oninput="modalProductoDraft.nombre=this.value"></div>
+    <div class="form-row" style="grid-template-columns:1fr 1fr;">
+      <div class="field"><label>Categoría</label><input value="${d.categoria}" oninput="modalProductoDraft.categoria=this.value"></div>
+      <div class="field"><label>Precio publicado</label><input type="number" value="${d.precioPublicado}" oninput="modalProductoDraft.precioPublicado=parseFloat(this.value)||0"></div>
+    </div>
+    <div class="field" style="margin:12px 0;">
+      <label>Tipo de costeo</label>
+      <select onchange="modalProductoDraft.tipo=this.value; renderModalEditarProducto()">
+        <option value="receta" ${d.tipo==='receta'?'selected':''}>Con receta (ingredientes)</option>
+        <option value="manual" ${d.tipo==='manual'?'selected':''}>Costo cargado a mano</option>
+      </select>
+    </div>
+    ${d.tipo === 'receta' ? `
+      <div class="field" style="margin-bottom:12px;"><label>Margen objetivo (x)</label><input type="number" step="0.1" value="${d.multiplicador}" oninput="modalProductoDraft.multiplicador=parseFloat(this.value)||1"></div>
+      <div class="field"><label>Receta</label>
+        ${filasReceta}
+        <button type="button" class="btn-ghost btn-sm" onclick="agregarFilaRecetaDraft()">+ Agregar ingrediente</button>
+      </div>
+    ` : `
+      <div class="field"><label>Costo directo (manual)</label><input type="number" value="${d.costoManual}" oninput="modalProductoDraft.costoManual=parseFloat(this.value)||0"></div>
+    `}
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="cerrarModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarEdicionProducto()">Guardar cambios</button>
+    </div>`);
+}
+function agregarFilaRecetaDraft(){
+  modalProductoDraft.receta.push({ingId: state.ingredientes[0] ? state.ingredientes[0].id : "", cantidad:0});
+  renderModalEditarProducto();
+}
+function quitarFilaRecetaDraft(i){
+  modalProductoDraft.receta.splice(i,1);
+  renderModalEditarProducto();
+}
+function guardarEdicionProducto(){
+  const d = modalProductoDraft;
+  const p = getProducto(d.id);
+  if(!d.nombre.trim()){ toast("Poné un nombre"); return; }
+  p.nombre = d.nombre.trim();
+  p.categoria = d.categoria.trim() || "Otro";
+  p.precioPublicado = d.precioPublicado;
+  p.tipo = d.tipo;
+  if(d.tipo === "receta"){
+    p.multiplicador = d.multiplicador || 1;
+    p.receta = d.receta.filter(r => r.ingId).map(r => [r.ingId, r.cantidad]);
+    delete p.costoManual;
+  } else {
+    p.costoManual = d.costoManual;
+    delete p.receta;
+    p.multiplicador = 1;
+  }
+  guardarEstado(); cerrarModal(); renderAll();
+  toast(`${p.nombre} actualizado`);
+}
+
+function abrirModalNuevaTanda(){
+  abrirModal(`
+    <h3>Abrir nueva tanda</h3>
+    <div class="modal-sub">Empezás a tomar pedidos. Cuando la cierres, se arma sola la lista de lo que hay que comprar.</div>
+    <div class="field"><label>Nombre de la tanda</label><input id="inp-tanda-nombre" placeholder="ej. Tanda 20 Jul"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="cerrarModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarNuevaTanda()">Abrir tanda</button>
+    </div>`);
+}
+function guardarNuevaTanda(){
+  const nombre = $("#inp-tanda-nombre").value.trim() || `Tanda ${state.tandas.length+1}`;
+  state.tandas.push({id:uid("tanda"), nombre, estado:"abierta", fechaApertura:new Date().toISOString().slice(0,10), fechaCierre:null, pedidos:[]});
+  guardarEstado(); cerrarModal(); renderAll();
+  toast("Tanda abierta — ya podés sumar pedidos");
+}
+
+function abrirModalNuevoPedido(tandaId){
+  const opcionesProd = state.productos.map(p => `<option value="${p.id}">${p.nombre} — ${money(p.precioPublicado)}</option>`).join("");
+  abrirModal(`
+    <h3>Nuevo pedido</h3>
+    <div class="field" style="margin-bottom:12px;"><label>Cliente</label><input id="inp-ped-cliente" placeholder="Nombre"></div>
+    <div class="form-row" style="grid-template-columns:1fr;">
+      <div class="field"><label>Producto</label><select id="inp-ped-producto">${opcionesProd}</select></div>
+    </div>
+    <div class="form-row" style="grid-template-columns:1fr 1fr;">
+      <div class="field"><label>Cantidad</label><input type="number" id="inp-ped-cantidad" value="1" min="1"></div>
+      <div class="field"><label>Precio unitario</label><input type="number" id="inp-ped-precio" placeholder="0"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="cerrarModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarNuevoPedido('${tandaId}')">Agregar pedido</button>
+    </div>`);
+  // autocompletar precio sugerido al elegir producto
+  const selProd = $("#inp-ped-producto");
+  const inpPrecio = $("#inp-ped-precio");
+  const setPrecioDefault = () => { const p = getProducto(selProd.value); if(p) inpPrecio.value = p.precioPublicado; };
+  selProd.addEventListener("change", setPrecioDefault);
+  setPrecioDefault();
+}
+function guardarNuevoPedido(tandaId){
+  const t = getTanda(tandaId);
+  const cliente = $("#inp-ped-cliente").value.trim() || "Sin nombre";
+  const productoId = $("#inp-ped-producto").value;
+  const cantidad = parseInt($("#inp-ped-cantidad").value) || 1;
+  const precio = parseFloat($("#inp-ped-precio").value) || 0;
+  t.pedidos.push({cliente, productoId, cantidad, precio, pagado:false, entregado:false});
+  guardarEstado(); cerrarModal(); renderAll();
+  toast("Pedido agregado a la tanda");
+}
+
+// -- ticket de compra: cada línea busca (por nombre) o crea el ingrediente,
+//    actualiza su costo vigente y registra el gasto total como egreso en Caja
+let ticketDraft = null;
+
+function abrirModalNuevoTicket(){
+  ticketDraft = {
+    fecha: new Date().toISOString().slice(0,10),
+    comercio: "",
+    lineas: [{nombre:"", cantidad:1, unidad:"g", precioTotal:0}],
+  };
+  renderModalNuevoTicket();
+}
+function renderModalNuevoTicket(){
+  const d = ticketDraft;
+  const datalist = `<datalist id="dl-ingredientes">${state.ingredientes.map(i => `<option value="${i.nombre}">`).join("")}</datalist>`;
+  const filas = d.lineas.map((l,i) => `
+    <div class="form-row" style="grid-template-columns:1.4fr 70px 70px 100px 30px;gap:8px;margin-bottom:8px;align-items:end;">
+      <div class="field"><label>Ingrediente</label><input list="dl-ingredientes" value="${l.nombre}" oninput="ticketDraft.lineas[${i}].nombre=this.value" placeholder="ej. Cebolla" autocomplete="off"></div>
+      <div class="field"><label>Cant.</label><input type="number" step="0.01" value="${l.cantidad}" oninput="ticketDraft.lineas[${i}].cantidad=parseFloat(this.value)||0"></div>
+      <div class="field"><label>Unidad</label><input value="${l.unidad}" oninput="ticketDraft.lineas[${i}].unidad=this.value"></div>
+      <div class="field"><label>Precio pagado</label><input type="number" step="0.01" value="${l.precioTotal}" oninput="ticketDraft.lineas[${i}].precioTotal=parseFloat(this.value)||0"></div>
+      <button type="button" class="btn-danger-ghost" style="height:38px;" onclick="quitarLineaTicket(${i})">&times;</button>
+    </div>`).join("");
+
+  abrirModal(`
+    <h3>Cargar ticket de compra</h3>
+    <div class="modal-sub">Cargá cada producto tal como figura en el ticket. Si el nombre coincide con un ingrediente ya existente, se actualiza su costo; si no, se crea uno nuevo.</div>
+    <div class="form-row" style="grid-template-columns:1fr 1fr;">
+      <div class="field"><label>Fecha</label><input type="date" value="${d.fecha}" oninput="ticketDraft.fecha=this.value"></div>
+      <div class="field"><label>Comercio</label><input value="${d.comercio}" oninput="ticketDraft.comercio=this.value" placeholder="ej. Coto, Carrefour, verdulería..."></div>
+    </div>
+    <div style="margin:14px 0 6px;font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--carbon-suave);">Productos del ticket</div>
+    ${filas}
+    <button type="button" class="btn-ghost btn-sm" onclick="agregarLineaTicket()">+ Agregar línea</button>
+    ${datalist}
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="cerrarModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarTicket()">Guardar ticket y actualizar costos</button>
+    </div>`);
+}
+function agregarLineaTicket(){
+  ticketDraft.lineas.push({nombre:"", cantidad:1, unidad:"g", precioTotal:0});
+  renderModalNuevoTicket();
+}
+function quitarLineaTicket(i){
+  ticketDraft.lineas.splice(i,1);
+  renderModalNuevoTicket();
+}
+function guardarTicket(){
+  const d = ticketDraft;
+  const lineasValidas = d.lineas.filter(l => l.nombre.trim() && l.cantidad > 0 && l.precioTotal > 0);
+  if(!lineasValidas.length){ toast("Cargá al menos un producto con cantidad y precio"); return; }
+
+  const lineasGuardadas = lineasValidas.map(l => {
+    const costoUnitario = l.precioTotal / l.cantidad;
+    let ing = state.ingredientes.find(i => i.nombre.trim().toLowerCase() === l.nombre.trim().toLowerCase());
+    if(ing){
+      ing.costoAnterior = ing.costo;
+      ing.fechaAnterior = new Date().toISOString().slice(0,10);
+      ing.costo = costoUnitario;
+    } else {
+      ing = {id: uid("ing"), nombre: l.nombre.trim(), unidad: l.unidad.trim()||"unidad", costo: costoUnitario, costoAnterior: null, fechaAnterior: null};
+      state.ingredientes.push(ing);
+    }
+    return {ingId: ing.id, nombre: ing.nombre, cantidad: l.cantidad, unidad: l.unidad.trim()||ing.unidad, precioTotal: l.precioTotal};
+  });
+
+  const total = lineasGuardadas.reduce((a,l) => a+l.precioTotal, 0);
+  state.tickets.push({id: uid("ticket"), fecha: d.fecha, comercio: d.comercio.trim()||"—", lineas: lineasGuardadas, total});
+  state.caja.push({fecha: d.fecha, detalle: `Ticket ${d.comercio.trim()||"de compra"}`, categoria:"Proveedores", tipo:"egreso", monto: total});
+
+  guardarEstado(); cerrarModal(); renderAll();
+  toast("Ticket cargado — costos de ingredientes actualizados");
+}
+
+// -- ingreso/egreso puntual desde las solapas de Ventas y Egresos (Caja los consolida)
+function abrirModalNuevoIngreso(){
+  abrirModal(`
+    <h3>Nuevo ingreso</h3>
+    <div class="field" style="margin-bottom:12px;"><label>Detalle</label><input id="inp-mov-detalle" placeholder="ej. Venta tanda, seña de cliente..."></div>
+    <div class="form-row" style="grid-template-columns:1fr 1fr;">
+      <div class="field"><label>Monto</label><input type="number" id="inp-mov-monto" placeholder="0"></div>
+      <div class="field"><label>Categoría</label><input id="inp-mov-categoria" value="Ventas"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="cerrarModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarMovimiento('ingreso')">Guardar</button>
+    </div>`);
+}
+function abrirModalNuevoEgreso(){
+  abrirModal(`
+    <h3>Nuevo egreso</h3>
+    <div class="field" style="margin-bottom:12px;"><label>Detalle</label><input id="inp-mov-detalle" placeholder="ej. Compra de insumos, alquiler..."></div>
+    <div class="form-row" style="grid-template-columns:1fr 1fr;">
+      <div class="field"><label>Monto</label><input type="number" id="inp-mov-monto" placeholder="0"></div>
+      <div class="field"><label>Categoría</label><input id="inp-mov-categoria" value="Proveedores"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="cerrarModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarMovimiento('egreso')">Guardar</button>
+    </div>`);
+}
+function guardarMovimiento(tipo){
+  const detalle = $("#inp-mov-detalle").value.trim() || "Movimiento";
+  const monto = parseFloat($("#inp-mov-monto").value) || 0;
+  const categoria = $("#inp-mov-categoria").value.trim() || "General";
+  if(monto <= 0){ toast("Cargá un monto"); return; }
+  state.caja.push({fecha:new Date().toISOString().slice(0,10), detalle, categoria, tipo, monto});
+  guardarEstado(); cerrarModal(); renderAll();
+  toast(tipo === "ingreso" ? "Ingreso registrado" : "Egreso registrado");
+}
+
+function abrirModalMovimientoCaja(){
+  abrirModal(`
+    <h3>Nuevo movimiento de caja</h3>
+    <div class="field" style="margin-bottom:12px;"><label>Detalle</label><input id="inp-caja-detalle" placeholder="ej. Compra de verdura"></div>
+    <div class="form-row" style="grid-template-columns:1fr 1fr;">
+      <div class="field"><label>Tipo</label><select id="inp-caja-tipo"><option value="egreso">Egreso</option><option value="ingreso">Ingreso</option></select></div>
+      <div class="field"><label>Monto</label><input type="number" id="inp-caja-monto" placeholder="0"></div>
+    </div>
+    <div class="field"><label>Categoría</label><input id="inp-caja-categoria" placeholder="Proveedores / Marketing / Ventas..."></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="cerrarModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarMovimientoCaja()">Guardar</button>
+    </div>`);
+}
+function guardarMovimientoCaja(){
+  const detalle = $("#inp-caja-detalle").value.trim() || "Movimiento";
+  const tipo = $("#inp-caja-tipo").value;
+  const monto = parseFloat($("#inp-caja-monto").value) || 0;
+  const categoria = $("#inp-caja-categoria").value.trim() || "General";
+  state.caja.push({fecha:new Date().toISOString().slice(0,10), detalle, categoria, tipo, monto});
+  guardarEstado(); cerrarModal(); renderAll();
+  toast("Movimiento registrado");
+}
+
+
+/* ================================================================
+   SECCIÓN J — NAVEGACIÓN Y ARRANQUE
+   ================================================================ */
+function renderAll(){
+  renderDashboard();
+  renderPedidos();
+  renderProductos();
+  renderIngredientes();
+  renderTickets();
+  renderStock();
+  renderVentas();
+  renderEgresos();
+  renderCaja();
+  renderPL();
+}
+
+$all(".nav-item").forEach(item => {
+  item.addEventListener("click", () => {
+    $all(".nav-item").forEach(i => i.classList.remove("active"));
+    item.classList.add("active");
+    $all(".page").forEach(p => p.classList.remove("active"));
+    $(`#page-${item.dataset.page}`).classList.add("active");
+  });
+});
+
+renderAll();
+</script>
+</body>
+</html>

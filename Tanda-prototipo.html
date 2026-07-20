@@ -169,6 +169,19 @@ table{border-collapse:collapse;width:100%;}
 .toast.show{opacity:1;transform:translateY(0);}
 
 /* ============================================================
+   3.1 AUTH GATE — login / signup previo a la app
+   ============================================================ */
+.auth-gate{position:fixed;inset:0;background:var(--crema);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px;}
+.auth-gate.hidden{display:none;}
+.auth-card{width:100%;max-width:380px;}
+.auth-card .field{margin-bottom:14px;}
+.auth-error{font-size:.82rem;margin-top:2px;min-height:1.2em;color:var(--rojo-alerta);}
+.auth-switch{font-size:.82rem;color:var(--carbon-suave);margin-top:16px;text-align:center;}
+.auth-switch a{color:var(--terracota);font-weight:600;cursor:pointer;text-decoration:none;}
+.empty-cta{border:1px dashed var(--crema-borde);border-radius:14px;padding:20px 22px;margin-bottom:22px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;}
+.empty-cta p{color:var(--carbon-suave);font-size:.88rem;}
+
+/* ============================================================
    4. DASHBOARD
    ============================================================ */
 .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:22px;}
@@ -261,7 +274,20 @@ table{border-collapse:collapse;width:100%;}
 </head>
 <body>
 
-<div class="app">
+<div class="auth-gate" id="auth-gate">
+  <div class="card auth-card">
+    <div class="brand" style="margin-bottom:22px;justify-content:center;">
+      <span class="logo" style="font-size:32px;">🍽️</span>
+      <div style="text-align:left;">
+        <h1 style="color:var(--carbon);font-size:1.35rem;">Tanda</h1>
+        <small style="color:var(--carbon-suave);display:block;font-size:.75rem;">Gestión para cualquier cocina casera</small>
+      </div>
+    </div>
+    <div id="auth-form"></div>
+  </div>
+</div>
+
+<div class="app" id="app-root" style="display:none;">
 
   <!-- ============================================================
        BARRA LATERAL — navegación entre secciones
@@ -288,6 +314,7 @@ table{border-collapse:collapse;width:100%;}
 
     <div class="sidebar-footer">
       Prototipo v0.2 · adaptable a cualquier<br>emprendimiento de comida casera
+      <div style="margin-top:10px;"><a onclick="cerrarSesion()" style="color:#D8CFC4;cursor:pointer;text-decoration:underline;">Cerrar sesión</a></div>
     </div>
   </nav>
 
@@ -302,6 +329,14 @@ table{border-collapse:collapse;width:100%;}
           <h2>Buen día 👋</h2>
           <p>Así viene el mes — actualizado con cada pedido y cada tanda que cerrás.</p>
         </div>
+      </div>
+
+      <div class="empty-cta card" id="dash-empty-cta" style="display:none;">
+        <div>
+          <h3 style="font-size:1rem;">Todavía no cargaste nada</h3>
+          <p>Probá con datos de ejemplo para ver cómo funciona, o empezá a cargar tus propios ingredientes y productos.</p>
+        </div>
+        <button class="btn btn-oliva" onclick="cargarDatosDeEjemplo()">Cargar datos de ejemplo</button>
       </div>
 
       <div class="kpi-grid" id="dash-kpis"></div>
@@ -520,160 +555,247 @@ table{border-collapse:collapse;width:100%;}
 
 <script>
 /* ================================================================
-   SECCIÓN A — ESTADO Y DATOS SEMILLA
-   Todo lo que la app "sabe" vive acá. Los productos con receta
-   recalculan su costo SIEMPRE a partir de los ingredientes vivos:
-   nunca se guarda un costo fijo, así que cambiar un precio de
+   SECCIÓN A — ESTADO, SUPABASE Y ARRANQUE
+   Todo lo que la app "sabe" vive en el objeto `state`. Los productos
+   con receta recalculan su costo SIEMPRE a partir de los ingredientes
+   vivos: nunca se guarda un costo fijo, así que cambiar un precio de
    ingrediente actualiza automáticamente todo lo que lo usa.
+
+   La persistencia vive en Supabase (Postgres + Auth + Row Level
+   Security) en vez de localStorage: cada usuario ve y guarda solo
+   sus propias filas. Completá estos dos valores con los de tu
+   proyecto (Project Settings → API en supabase.com). El anon key es
+   público por diseño — la seguridad real la da RLS, no el secreto
+   de la key. El esquema a correr en el SQL editor está en
+   supabase/schema.sql.
    ================================================================ */
 
-const LS_KEY = "tanda_prototipo_v1";
+const SUPABASE_URL = "https://tmmkwvrugsaxtzvvxpck.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_38u_fPbYJyeycsT9986tKg_6mdWI8lh";
 
-function semillaInicial(){
+let sb = null;
+async function initSupabase(){
+  const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2");
+  sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+}
+
+function estadoVacio(){
   return {
-    // -- ingredientes: costo unitario vigente + un punto histórico
-    //    (el histórico es ilustrativo: el Excel real no guarda esto,
-    //    es justo el hueco que este prototipo viene a llenar)
-    ingredientes: [
-      {id:"pechuga-pollo", nombre:"Pechuga de Pollo", unidad:"g", costo:8.50, costoAnterior:7.20, fechaAnterior:"2026-05-10"},
-      {id:"morron", nombre:"Morrón", unidad:"g", costo:4.00, costoAnterior:3.40, fechaAnterior:"2026-05-10"},
-      {id:"cebolla", nombre:"Cebolla", unidad:"g", costo:0.80, costoAnterior:0.65, fechaAnterior:"2026-05-10"},
-      {id:"cebolla-verdeo", nombre:"Cebolla de Verdeo", unidad:"vara", costo:433.00, costoAnterior:360.00, fechaAnterior:"2026-05-10"},
-      {id:"zanahoria", nombre:"Zanahoria", unidad:"g", costo:1.30, costoAnterior:1.05, fechaAnterior:"2026-05-10"},
-      {id:"yogurt", nombre:"Yogurt", unidad:"g", costo:13.55, costoAnterior:11.40, fechaAnterior:"2026-05-10"},
-      {id:"rapidita", nombre:"Tortilla Wrap (Rapidita)", unidad:"unidad", costo:595.83, costoAnterior:480.00, fechaAnterior:"2026-05-10"},
-      {id:"roast-beef", nombre:"Roast Beef", unidad:"g", costo:15.50, costoAnterior:13.20, fechaAnterior:"2026-05-10"},
-      {id:"salsa-tomate", nombre:"Salsa de Tomate", unidad:"g", costo:8.15, costoAnterior:6.90, fechaAnterior:"2026-05-10"},
-      {id:"queso-cremoso", nombre:"Queso Cremoso", unidad:"g", costo:15.12, costoAnterior:12.80, fechaAnterior:"2026-05-10"},
-      {id:"carne-picada", nombre:"Carne Picada", unidad:"g", costo:10.00, costoAnterior:8.50, fechaAnterior:"2026-05-10"},
-      {id:"cheddar", nombre:"Cheddar", unidad:"g", costo:34.30, costoAnterior:28.00, fechaAnterior:"2026-05-10"},
-      {id:"bondiola", nombre:"Bondiola de Cerdo", unidad:"g", costo:9.80, costoAnterior:8.20, fechaAnterior:"2026-05-10"},
-      {id:"cerveza", nombre:"Cerveza", unidad:"ml", costo:5.63, costoAnterior:4.80, fechaAnterior:"2026-05-10"},
-      {id:"barbacoa", nombre:"Salsa Barbacoa", unidad:"g", costo:11.32, costoAnterior:9.60, fechaAnterior:"2026-05-10"},
-      {id:"huevo", nombre:"Huevo", unidad:"unidad", costo:233.33, costoAnterior:190.00, fechaAnterior:"2026-05-10"},
-      {id:"panceta", nombre:"Panceta", unidad:"g", costo:14.00, costoAnterior:11.90, fechaAnterior:"2026-05-10"},
-      {id:"mostaza", nombre:"Mostaza", unidad:"g", costo:6.08, costoAnterior:5.20, fechaAnterior:"2026-05-10"},
-    ],
-
-    // -- config de costos indirectos, iguales para todo producto tipo "receta"
-    costosIndirectos:{ energia:0.05, equipamiento:0.02, manoObra:0.20, limpieza:0.02, presentacion:289.55 },
-
-    // -- productos: "receta" recalcula solo, "manual" tiene costo fijo cargado a mano
-    productos: [
-      {id:"chicken-bro", nombre:"Chicken Bro", categoria:"Burrito", tipo:"receta", multiplicador:1.5, precioPublicado:8500,
-        receta:[["pechuga-pollo",173.6],["morron",150],["cebolla",80],["cebolla-verdeo",0.6],["zanahoria",20],["yogurt",40],["rapidita",1]]},
-      {id:"chicken-bbq", nombre:"Chicken Bro y BBQ", categoria:"Burrito", tipo:"receta", multiplicador:1.5, precioPublicado:8500,
-        receta:[["pechuga-pollo",173.6],["morron",150],["cebolla",80],["cebolla-verdeo",0.6],["zanahoria",20],["barbacoa",40],["rapidita",1]]},
-      {id:"chicken-mostaza", nombre:"Chicken Bro y Mostaza", categoria:"Burrito", tipo:"receta", multiplicador:1.5, precioPublicado:8500,
-        receta:[["pechuga-pollo",173.6],["morron",150],["cebolla",80],["cebolla-verdeo",0.6],["zanahoria",20],["mostaza",30],["yogurt",20],["rapidita",1]]},
-      {id:"star-beef", nombre:"Star Beef", categoria:"Burrito", tipo:"receta", multiplicador:1.5, precioPublicado:9500,
-        receta:[["roast-beef",142.86],["morron",35.71],["cebolla",28.57],["cebolla-verdeo",0.286],["zanahoria",14.29],["salsa-tomate",71.43],["rapidita",1],["queso-cremoso",30]]},
-      {id:"star-cheddar", nombre:"Star Beef y Cheddar", categoria:"Burrito", tipo:"receta", multiplicador:1.5, precioPublicado:9500,
-        receta:[["roast-beef",142.86],["morron",35.71],["cebolla",28.57],["cebolla-verdeo",0.286],["zanahoria",14.29],["salsa-tomate",71.43],["rapidita",1],["cheddar",30]]},
-      {id:"cheeseburger", nombre:"Cheeseburger", categoria:"Burrito", tipo:"receta", multiplicador:1.5, precioPublicado:8500,
-        receta:[["carne-picada",166.67],["cebolla",30],["salsa-tomate",50],["rapidita",1],["cheddar",90]]},
-      {id:"pork-boss", nombre:"Pork Boss", categoria:"Burrito", tipo:"receta", multiplicador:1.5, precioPublicado:10000,
-        receta:[["bondiola",242.3],["cerveza",38.46],["morron",23.08],["cebolla",23.08],["zanahoria",11.54],["rapidita",1],["barbacoa",19.23]]},
-      {id:"pork-cheddar", nombre:"Pork Boss y Cheddar", categoria:"Burrito", tipo:"receta", multiplicador:1.5, precioPublicado:10000,
-        receta:[["bondiola",242.3],["cerveza",38.46],["morron",23.08],["cebolla",23.08],["zanahoria",11.54],["rapidita",1],["barbacoa",23.08],["cheddar",30]]},
-      {id:"huevo-panceta", nombre:"Burrito Huevo y Panceta", categoria:"Burrito", tipo:"receta", multiplicador:1.5, precioPublicado:5700,
-        receta:[["huevo",3],["queso-cremoso",30],["rapidita",1],["panceta",47]]},
-      {id:"cheesecake", nombre:"Cheese Cake", categoria:"Postre", tipo:"manual", multiplicador:1.0, precioPublicado:8500, costoManual:5800},
-      {id:"chocotorta", nombre:"Chocotorta", categoria:"Postre", tipo:"manual", multiplicador:1.0, precioPublicado:8000, costoManual:5500},
-      {id:"tiramisu", nombre:"Tiramisu", categoria:"Postre", tipo:"manual", multiplicador:1.0, precioPublicado:8000, costoManual:5500},
-      {id:"oreo", nombre:"Oreo", categoria:"Postre", tipo:"manual", multiplicador:1.0, precioPublicado:8500, costoManual:5800},
-    ],
-
-    // -- tandas: el ciclo abrir → cerrar → producción → entregada
-    tandas: [
-      {id:"t12", nombre:"Tanda 27 Jun", estado:"entregada", fechaApertura:"2026-06-24", fechaCierre:"2026-06-27",
-        pedidos:[
-          {cliente:"Dani del Árbol", productoId:"star-cheddar", cantidad:4, precio:8550, pagado:true, entregado:true},
-          {cliente:"Agus", productoId:"chicken-bro", cantidad:2, precio:7650, pagado:true, entregado:true},
-          {cliente:"Agus", productoId:"star-beef", cantidad:1, precio:8550, pagado:true, entregado:true},
-          {cliente:"Agus", productoId:"star-cheddar", cantidad:1, precio:8550, pagado:true, entregado:true},
-          {cliente:"Agus", productoId:"pork-boss", cantidad:1, precio:9000, pagado:true, entregado:true},
-          {cliente:"Agus", productoId:"pork-cheddar", cantidad:1, precio:9000, pagado:true, entregado:true},
-          {cliente:"Agus", productoId:"cheeseburger", cantidad:2, precio:7650, pagado:true, entregado:true},
-          {cliente:"Juan", productoId:"pork-cheddar", cantidad:1, precio:10000, pagado:true, entregado:true},
-          {cliente:"Tincho", productoId:"chicken-bro", cantidad:1, precio:7650, pagado:true, entregado:true},
-          {cliente:"Tincho", productoId:"chicken-bbq", cantidad:1, precio:7650, pagado:true, entregado:true},
-          {cliente:"Tincho", productoId:"chicken-mostaza", cantidad:5, precio:7650, pagado:true, entregado:true},
-          {cliente:"Tincho", productoId:"cheeseburger", cantidad:1, precio:7650, pagado:true, entregado:true},
-          {cliente:"Mai", productoId:"star-beef", cantidad:5, precio:8550, pagado:true, entregado:true},
-          {cliente:"Mai", productoId:"chicken-bro", cantidad:5, precio:7650, pagado:true, entregado:true},
-          {cliente:"Mama y amigas", productoId:"chicken-mostaza", cantidad:1, precio:8500, pagado:true, entregado:true},
-          {cliente:"Mama y amigas", productoId:"chicken-bbq", cantidad:1, precio:8500, pagado:true, entregado:true},
-          {cliente:"Mama y amigas", productoId:"pork-boss", cantidad:1, precio:10000, pagado:true, entregado:true},
-          {cliente:"Mama y amigas", productoId:"star-cheddar", cantidad:2, precio:9500, pagado:true, entregado:true},
-          {cliente:"Mama y amigas", productoId:"star-beef", cantidad:1, precio:9500, pagado:true, entregado:true},
-        ]},
-      {id:"t13", nombre:"Tanda 04 Jul", estado:"entregada", fechaApertura:"2026-07-01", fechaCierre:"2026-07-05",
-        pedidos:[
-          {cliente:"Aylu", productoId:"star-cheddar", cantidad:5, precio:8550, pagado:false, entregado:true},
-          {cliente:"Aylu", productoId:"pork-cheddar", cantidad:5, precio:9000, pagado:false, entregado:true},
-          {cliente:"Silvia", productoId:"star-cheddar", cantidad:2, precio:9500, pagado:true, entregado:true},
-          {cliente:"Silvia", productoId:"pork-boss", cantidad:2, precio:10000, pagado:true, entregado:true},
-          {cliente:"Silvia", productoId:"chicken-bbq", cantidad:1, precio:8500, pagado:true, entregado:true},
-          {cliente:"Silvia", productoId:"chicken-mostaza", cantidad:1, precio:8500, pagado:true, entregado:true},
-          {cliente:"Chicos Costa", productoId:"chicken-bbq", cantidad:2, precio:6800, pagado:true, entregado:true},
-          {cliente:"Chicos Costa", productoId:"star-cheddar", cantidad:2, precio:7600, pagado:true, entregado:true},
-          {cliente:"Chicos Costa", productoId:"pork-boss", cantidad:2, precio:8000, pagado:true, entregado:true},
-          {cliente:"Chicos Costa", productoId:"pork-cheddar", cantidad:4, precio:8000, pagado:true, entregado:true},
-          {cliente:"Marce", productoId:"pork-cheddar", cantidad:2, precio:10000, pagado:true, entregado:true},
-          {cliente:"Marce", productoId:"chicken-mostaza", cantidad:2, precio:8500, pagado:true, entregado:true},
-          {cliente:"Javier Cesario", productoId:"star-beef", cantidad:4, precio:9500, pagado:true, entregado:true},
-          {cliente:"Javier Cesario", productoId:"star-cheddar", cantidad:4, precio:9500, pagado:true, entregado:true},
-        ]},
-      {id:"t14", nombre:"Tanda 13 Jul", estado:"abierta", fechaApertura:"2026-07-13", fechaCierre:null,
-        pedidos:[
-          {cliente:"Marce", productoId:"chicken-mostaza", cantidad:5, precio:7650, pagado:false, entregado:false},
-          {cliente:"Marce", productoId:"chicken-bbq", cantidad:5, precio:7650, pagado:false, entregado:false},
-        ]},
-    ],
-
-    // -- stock de producto terminado (unidades)
-    stockProductos:{
-      "chicken-bro":{hecho:6,reservado:0}, "chicken-bbq":{hecho:5,reservado:0}, "chicken-mostaza":{hecho:0,reservado:0},
-      "star-beef":{hecho:3,reservado:0}, "star-cheddar":{hecho:2,reservado:0}, "cheeseburger":{hecho:4,reservado:0},
-      "pork-boss":{hecho:0,reservado:0}, "pork-cheddar":{hecho:2,reservado:0}, "huevo-panceta":{hecho:0,reservado:0},
-      "cheesecake":{hecho:3,reservado:0}, "chocotorta":{hecho:3,reservado:0}, "tiramisu":{hecho:2,reservado:0}, "oreo":{hecho:2,reservado:0},
-    },
-
-    // -- caja: ingresos/egresos, orden cronológico
-    caja:[
-      {fecha:"2026-06-24", detalle:"Carnicería", categoria:"Proveedores", tipo:"egreso", monto:151785},
-      {fecha:"2026-06-25", detalle:"Verdulería", categoria:"Proveedores", tipo:"egreso", monto:17217},
-      {fecha:"2026-06-26", detalle:"Tortillas", categoria:"Proveedores", tipo:"egreso", monto:71500},
-      {fecha:"2026-06-27", detalle:"Venta Tanda 27 Jun", categoria:"Ventas", tipo:"ingreso", monto:734000},
-      {fecha:"2026-06-30", detalle:"Etiquetas y bolsas", categoria:"Marketing", tipo:"egreso", monto:22800},
-      {fecha:"2026-07-02", detalle:"Carnicería", categoria:"Proveedores", tipo:"egreso", monto:180400},
-      {fecha:"2026-07-03", detalle:"Verdulería", categoria:"Proveedores", tipo:"egreso", monto:11770},
-      {fecha:"2026-07-05", detalle:"Venta Tanda 04 Jul", categoria:"Ventas", tipo:"ingreso", monto:531800},
-      {fecha:"2026-07-06", detalle:"Alquiler cocina", categoria:"Alquiler", tipo:"egreso", monto:175000},
-    ],
-
-    // -- tickets de compra: historial de lo cargado, que alimenta el costo de ingredientes
+    ingredientes: [],
+    costosIndirectos: { energia:0.05, equipamiento:0.02, manoObra:0.20, limpieza:0.02, presentacion:0 },
+    productos: [],
+    tandas: [],
+    stockProductos: {},
+    caja: [],
     tickets: [],
   };
 }
 
-let state = cargarEstado();
+let state = estadoVacio();
 
-function cargarEstado(){
-  const guardado = localStorage.getItem(LS_KEY);
-  if(guardado){
-    try{
-      const datos = JSON.parse(guardado);
-      if(!datos.tickets) datos.tickets = []; // compatibilidad con estados guardados antes de esta sección
-      return datos;
-    }catch(e){ /* si está corrupto, recreamos */ }
-  }
-  return semillaInicial();
+// -- Datos ficticios de ejemplo (sin clientes ni precios reales de
+//    ningún negocio) — se ofrecen a cualquier cuenta nueva vacía.
+function datosDeEjemplo(){
+  return {
+    ingredientes: [
+      {id:"harina", nombre:"Harina", unidad:"g", costo:0.35, costoAnterior:null, fechaAnterior:null},
+      {id:"queso", nombre:"Queso", unidad:"g", costo:2.10, costoAnterior:null, fechaAnterior:null},
+      {id:"tomate", nombre:"Tomate", unidad:"g", costo:0.90, costoAnterior:null, fechaAnterior:null},
+    ],
+    costosIndirectos: { energia:0.05, equipamiento:0.02, manoObra:0.20, limpieza:0.02, presentacion:50 },
+    productos: [
+      {id:"prod-demo-1", nombre:"Producto de ejemplo A", categoria:"Demo", tipo:"receta", multiplicador:1.5, precioPublicado:2500,
+        receta:[["harina",200],["queso",80],["tomate",60]]},
+      {id:"prod-demo-2", nombre:"Producto de ejemplo B", categoria:"Demo", tipo:"manual", multiplicador:1.0, precioPublicado:2000, costoManual:1200},
+    ],
+    tandas: [
+      {id:"tanda-demo-1", nombre:"Tanda de ejemplo", estado:"abierta", fechaApertura:new Date().toISOString().slice(0,10), fechaCierre:null,
+        pedidos:[{cliente:"Cliente de ejemplo", productoId:"prod-demo-1", cantidad:2, precio:2500, pagado:false, entregado:false}]},
+    ],
+    stockProductos: { "prod-demo-1":{hecho:0,reservado:0}, "prod-demo-2":{hecho:0,reservado:0} },
+    caja: [],
+    tickets: [],
+  };
+}
+async function cargarDatosDeEjemplo(){
+  state = datosDeEjemplo();
+  await guardarEstado();
+  renderAll();
+  toast("Datos de ejemplo cargados");
 }
 
-function guardarEstado(){
-  localStorage.setItem(LS_KEY, JSON.stringify(state));
+// -- Migración única y manual: sube a tu cuenta nueva los datos que
+//    ya tenías en el prototipo local. Se ejecuta a mano, una sola
+//    vez, desde la consola del navegador ya logueado con tu cuenta:
+//      fetch('mis-datos-reales.json').then(r=>r.json()).then(importarMisDatosActuales)
+//    Ese archivo no se publica ni se sube al repo (ver .gitignore).
+async function importarMisDatosActuales(datos){
+  state = datos;
+  await guardarEstado();
+  renderAll();
+  toast("Datos importados a tu cuenta");
+}
+
+async function cargarEstado(){
+  const [ing, ci, prod, pi, tandasRaw, pedidosRaw, stock, caja, tickets, lineas] = await Promise.all([
+    sb.from("ingredientes").select("*"),
+    sb.from("costos_indirectos").select("*").maybeSingle(),
+    sb.from("productos").select("*"),
+    sb.from("producto_ingredientes").select("*").order("orden"),
+    sb.from("tandas").select("*"),
+    sb.from("pedidos").select("*").order("orden"),
+    sb.from("stock_productos").select("*"),
+    sb.from("caja").select("*").order("orden"),
+    sb.from("tickets").select("*"),
+    sb.from("ticket_lineas").select("*"),
+  ]);
+
+  const ingredientes = (ing.data||[]).map(r => ({
+    id:r.id, nombre:r.nombre, unidad:r.unidad, costo:Number(r.costo),
+    costoAnterior: r.costo_anterior!=null ? Number(r.costo_anterior) : null,
+    fechaAnterior: r.fecha_anterior,
+  }));
+
+  const costosIndirectos = ci.data
+    ? {energia:Number(ci.data.energia), equipamiento:Number(ci.data.equipamiento), manoObra:Number(ci.data.mano_obra), limpieza:Number(ci.data.limpieza), presentacion:Number(ci.data.presentacion)}
+    : {energia:0.05, equipamiento:0.02, manoObra:0.20, limpieza:0.02, presentacion:0};
+
+  const recetasPorProducto = {};
+  (pi.data||[]).forEach(r => { (recetasPorProducto[r.producto_id] ||= []).push([r.ingrediente_id, Number(r.cantidad)]); });
+
+  const productos = (prod.data||[]).map(r => ({
+    id:r.id, nombre:r.nombre, categoria:r.categoria, tipo:r.tipo,
+    multiplicador:Number(r.multiplicador), precioPublicado:Number(r.precio_publicado),
+    ...(r.costo_manual!=null ? {costoManual:Number(r.costo_manual)} : {}),
+    ...(r.tipo === "receta" ? {receta: recetasPorProducto[r.id] || []} : {}),
+  }));
+
+  const pedidosPorTanda = {};
+  (pedidosRaw.data||[]).forEach(r => {
+    (pedidosPorTanda[r.tanda_id] ||= []).push({cliente:r.cliente, productoId:r.producto_id, cantidad:r.cantidad, precio:Number(r.precio), pagado:r.pagado, entregado:r.entregado});
+  });
+
+  const tandas = (tandasRaw.data||[]).map(r => ({
+    id:r.id, nombre:r.nombre, estado:r.estado, fechaApertura:r.fecha_apertura, fechaCierre:r.fecha_cierre,
+    pedidos: pedidosPorTanda[r.id] || [],
+  }));
+
+  const stockProductos = {};
+  (stock.data||[]).forEach(r => { stockProductos[r.producto_id] = {hecho:r.hecho, reservado:r.reservado}; });
+
+  const cajaArr = (caja.data||[]).map(r => ({fecha:r.fecha, detalle:r.detalle, categoria:r.categoria, tipo:r.tipo, monto:Number(r.monto)}));
+
+  const lineasPorTicket = {};
+  (lineas.data||[]).forEach(r => {
+    (lineasPorTicket[r.ticket_id] ||= []).push({ingId:r.ing_id, nombre:r.nombre, cantidad:Number(r.cantidad), unidad:r.unidad, precioTotal:Number(r.precio_total)});
+  });
+  const ticketsArr = (tickets.data||[]).map(r => ({id:r.id, fecha:r.fecha, comercio:r.comercio, total:Number(r.total), lineas: lineasPorTicket[r.id] || []}));
+
+  return { ingredientes, costosIndirectos, productos, tandas, stockProductos, caja: cajaArr, tickets: ticketsArr };
+}
+
+async function guardarEstado(){
+  const payload = {
+    ingredientes: state.ingredientes.map(i => ({
+      id:i.id, nombre:i.nombre, unidad:i.unidad, costo:i.costo,
+      costo_anterior: i.costoAnterior ?? null, fecha_anterior: i.fechaAnterior ?? null,
+    })),
+    costos_indirectos: {
+      energia: state.costosIndirectos.energia, equipamiento: state.costosIndirectos.equipamiento,
+      mano_obra: state.costosIndirectos.manoObra, limpieza: state.costosIndirectos.limpieza,
+      presentacion: state.costosIndirectos.presentacion,
+    },
+    productos: state.productos.map(p => ({
+      id:p.id, nombre:p.nombre, categoria:p.categoria ?? null, tipo:p.tipo,
+      multiplicador:p.multiplicador, precio_publicado:p.precioPublicado, costo_manual: p.costoManual ?? null,
+    })),
+    producto_ingredientes: state.productos.flatMap(p =>
+      (p.tipo === "receta" ? (p.receta||[]) : []).map(([ingId,cant],idx) => ({producto_id:p.id, ingrediente_id:ingId, cantidad:cant, orden:idx}))
+    ),
+    tandas: state.tandas.map(t => ({
+      id:t.id, nombre:t.nombre, estado:t.estado, fecha_apertura:t.fechaApertura ?? null, fecha_cierre:t.fechaCierre ?? null,
+    })),
+    pedidos: state.tandas.flatMap(t =>
+      t.pedidos.map((p,idx) => ({tanda_id:t.id, cliente:p.cliente, producto_id:p.productoId, cantidad:p.cantidad, precio:p.precio, pagado:!!p.pagado, entregado:!!p.entregado, orden:idx}))
+    ),
+    stock_productos: Object.keys(state.stockProductos||{}).map(pid => ({
+      producto_id:pid, hecho:state.stockProductos[pid].hecho, reservado:state.stockProductos[pid].reservado,
+    })),
+    caja: state.caja.map((m,idx) => ({fecha:m.fecha, detalle:m.detalle, categoria:m.categoria ?? null, tipo:m.tipo, monto:m.monto, orden:idx})),
+    tickets: state.tickets.map(tk => ({id:tk.id, fecha:tk.fecha ?? null, comercio:tk.comercio ?? null, total:tk.total})),
+    ticket_lineas: state.tickets.flatMap(tk =>
+      (tk.lineas||[]).map(l => ({ticket_id:tk.id, ing_id:l.ingId ?? null, nombre:l.nombre, cantidad:l.cantidad, unidad:l.unidad, precio_total:l.precioTotal}))
+    ),
+  };
+  const { error } = await sb.rpc("sync_estado", { payload });
+  if(error){ console.error(error); toast("No se pudo guardar en la nube: " + error.message); }
+}
+
+/* ---------------------------------------------------------------
+   AUTH GATE — login / signup, mostrado antes de la app
+   --------------------------------------------------------------- */
+let authModo = "login";
+function renderAuthForm(){
+  $("#auth-form").innerHTML = `
+    <div class="field" style="margin-bottom:12px;"><label>Email</label><input type="email" id="auth-email" placeholder="tu@email.com"></div>
+    <div class="field"><label>Contraseña</label><input type="password" id="auth-password" placeholder="••••••••"></div>
+    <div class="auth-error" id="auth-error"></div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:10px;" onclick="submitAuth()">${authModo==='login' ? 'Ingresar' : 'Crear cuenta'}</button>
+    <div class="auth-switch">
+      ${authModo==='login'
+        ? `¿No tenés cuenta? <a onclick="cambiarModoAuth('signup')">Creá una</a>`
+        : `¿Ya tenés cuenta? <a onclick="cambiarModoAuth('login')">Ingresá</a>`}
+    </div>`;
+}
+function cambiarModoAuth(modo){ authModo = modo; renderAuthForm(); }
+
+async function submitAuth(){
+  const email = $("#auth-email").value.trim();
+  const password = $("#auth-password").value;
+  const errEl = $("#auth-error");
+  errEl.style.color = "var(--rojo-alerta)";
+  errEl.textContent = "";
+  if(!email || !password){ errEl.textContent = "Completá email y contraseña."; return; }
+
+  const { error } = authModo === "login"
+    ? await sb.auth.signInWithPassword({ email, password })
+    : await sb.auth.signUp({ email, password });
+
+  if(error){ errEl.textContent = error.message; return; }
+  if(authModo === "signup"){
+    errEl.style.color = "var(--verde-ok)";
+    errEl.textContent = "Cuenta creada. Si tu proyecto pide confirmación por email, revisá tu casilla.";
+  }
+}
+
+async function cerrarSesion(){
+  await sb.auth.signOut();
+}
+
+function mostrarAuthGate(){
+  $("#app-root").style.display = "none";
+  $("#auth-gate").classList.remove("hidden");
+  renderAuthForm();
+}
+
+async function iniciarApp(){
+  state = await cargarEstado();
+  renderAll();
+  $("#auth-gate").classList.add("hidden");
+  $("#app-root").style.display = "flex";
+}
+
+let sesionActiva = false;
+async function arrancar(){
+  await initSupabase();
+  sb.auth.onAuthStateChange((_event, session) => {
+    if(session){
+      if(!sesionActiva){ sesionActiva = true; iniciarApp(); }
+    } else {
+      sesionActiva = false;
+      mostrarAuthGate();
+    }
+  });
 }
 
 
@@ -751,6 +873,8 @@ function uid(prefix){ return prefix + "_" + Math.random().toString(36).slice(2,9
    SECCIÓN C — RENDER: DASHBOARD
    ================================================================ */
 function renderDashboard(){
+  $("#dash-empty-cta").style.display = (state.productos.length===0 && state.ingredientes.length===0) ? "flex" : "none";
+
   const entregados = pedidosEntregados();
   const unidades = entregados.reduce((a,p) => a + p.cantidad, 0);
   const ventasBrutas = entregados.reduce((a,p) => a + p.cantidad*p.precio, 0);
@@ -1514,7 +1638,7 @@ $all(".nav-item").forEach(item => {
   });
 });
 
-renderAll();
+arrancar();
 </script>
 </body>
 </html>
